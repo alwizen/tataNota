@@ -195,6 +195,10 @@ const DEFAULT_A4_CSS = `
   color: #9ca3af;
   margin-top: 40px;
 }
+/* Responsive wrapper helpers */
+.paper-wrapper { width: 100%; display:flex; justify-content:center; }
+.paper { width: 100%; max-width: 210mm; box-sizing: border-box; }
+.paper img { max-width: 100%; height: auto; }
 `;
 
 const DEFAULT_THERMAL_HTML = `
@@ -252,7 +256,8 @@ const DEFAULT_THERMAL_CSS = `
 .thermal-container {
   font-family: 'Courier New', Courier, monospace;
   font-size: 12px;
-  width: 58mm;
+  width: 100%;
+  max-width: 58mm;
   padding: 5mm;
   box-sizing: border-box;
   color: #000;
@@ -272,6 +277,10 @@ p { margin: 2px 0; }
     .totals td { padding: 2px 0; }
     .bold { font-weight: bold; }
     .stamp-lunas-thermal { text-align: center; font-size: 14px; font-weight: bold; border-top: 2px dashed #000; border-bottom: 2px dashed #000; margin: 12px 0; padding: 5px 0; }
+
+    /* Responsive helpers for thermal */
+    .paper-wrapper { width: 100%; display:flex; justify-content:center; }
+    .paper { width: 100%; max-width: 58mm; box-sizing: border-box; }
 `;
 
 export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplateProps) {

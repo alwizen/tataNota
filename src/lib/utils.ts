@@ -43,9 +43,24 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
 
   const lines: string[] = [];
 
-  if (client?.name) lines.push(client.name);
-  if (client?.address) lines.push(client.address);
-  if (client?.phone) lines.push(`Tel: ${client.phone}`);
+  const formatNoSpace = (num: number) => {
+    try {
+      // Remove non-breaking spaces and normalize spacing so alignment works
+      return formatCurrency(num).replace(/\u00A0/g, '').replace(/\s+/g, ' ').replace(/Rp\s?/, 'Rp');
+    } catch (e) {
+      return String(num);
+    }
+  };
+
+  const centerText = (s: string, w: number) => {
+    if (!s) return '';
+    const leftPad = Math.max(0, Math.floor((w - s.length) / 2));
+    return ' '.repeat(leftPad) + s;
+  };
+
+  if (client?.name) lines.push(centerText(client.name, lineWidth));
+  if (client?.address) lines.push(centerText(client.address, lineWidth));
+  if (client?.phone) lines.push(centerText(`Tel: ${client.phone}`, lineWidth));
   lines.push('-'.repeat(lineWidth));
   lines.push(`No: ${invoice?.invoiceNumber || ''}`);
   lines.push(`Tanggal: ${invoice?.date || ''}`);
@@ -54,30 +69,41 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
   lines.push('-'.repeat(lineWidth));
 
   // Items
-  const nameW = lineWidth; // we'll print name as wrapped block
-  const qtyPriceW = lineWidth; // qty and prices will be right-aligned on their own line
+  // Reserve some width on the right for price/total summary, keep most for name wrapping
+  const reserveRight = 16;
+  const nameW = Math.max(10, lineWidth - reserveRight);
+
+  const computeItemTotal = (it: any) => {
+    const sub = (it.qty || 0) * (it.price || 0);
+    const disc = it.discountType === 'percentage'
+      ? sub * ((it.discountValue || 0) / 100)
+      : (it.discountValue || 0);
+    return Math.max(0, sub - disc);
+  };
 
   (invoice.items || []).forEach((it: any) => {
     const name = (it.itemName || it.name || '').replace(/\s+/g, ' ').trim() || '-';
     const wrapped = wrapText(name, nameW);
+    // push wrapped name lines
     wrapped.forEach((l) => lines.push(l));
 
     const qty = String(it.qty || '');
-    const price = formatCurrency(it.price || 0);
-    const total = formatCurrency((it.qty || 0) * (it.price || 0) - (it.discountType === 'percentage' ? ((it.qty || 0) * (it.price || 0) * (it.discountValue || 0) / 100) : (it.discountValue || 0)));
+    const price = formatNoSpace(it.price || 0);
+    const total = formatNoSpace(computeItemTotal(it));
     const summary = `${qty} x ${price} = ${total}`;
-    lines.push(padLeft(summary, qtyPriceW));
+    // Place summary right-aligned across the full line width so alignment matches preview
+    lines.push(padLeft(summary, lineWidth));
     lines.push('');
   });
 
   lines.push('-'.repeat(lineWidth));
   if (typeof invoice.subtotal !== 'undefined') {
-    lines.push(padLeft(`Subtotal: ${formatCurrency(invoice.subtotal || 0)}`, lineWidth));
+    lines.push(padLeft(`Subtotal: ${formatNoSpace(invoice.subtotal || 0)}`, lineWidth));
   }
   if (invoice.usePpn) {
-    lines.push(padLeft(`PPN (11%): ${formatCurrency(invoice.ppnAmount || 0)}`, lineWidth));
+    lines.push(padLeft(`PPN (11%): ${formatNoSpace(invoice.ppnAmount || 0)}`, lineWidth));
   }
-  lines.push(padLeft(`Total: ${formatCurrency(invoice.grandTotal || invoice.total || 0)}`, lineWidth));
+  lines.push(padLeft(`Total: ${formatNoSpace(invoice.grandTotal || invoice.total || 0)}`, lineWidth));
 
   lines.push('');
   if (invoice.notes) {
@@ -87,6 +113,7 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
     lines.push('');
   }
   // Place LUNAS stamp before the farewell if invoice is paid
+
   if (invoice?.status === 'paid' || invoice?.isPaid) {
     const stamp = '*** LUNAS ***';
     const leftPad = Math.max(0, Math.floor((lineWidth - stamp.length) / 2));
@@ -95,7 +122,7 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
     lines.push('');
   }
 
-  lines.push('Terima kasih!');
+  lines.push(centerText('Terima kasih!', lineWidth));
 
   return lines.join('\n');
 }

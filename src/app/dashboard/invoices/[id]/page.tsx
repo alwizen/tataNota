@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useReactToPrint } from "react-to-print";
 import { PrintTemplate } from "@/components/PrintTemplate";
 import { formatInvoiceToTxt } from '@/lib/utils';
+import PrinterMenu from '@/components/PrinterMenu';
 
 export default function InvoicePrintPreview() {
   const params = useParams();
@@ -21,6 +22,7 @@ export default function InvoicePrintPreview() {
   const [client, setClient] = useState<any>(null);
   const [layout, setLayout] = useState<any>(null);
   const [printConfig, setPrintConfig] = useState<"A4_half_page" | "thermal_58mm">("A4_half_page");
+  const [selectedPrinter, setSelectedPrinter] = useState<any>(null);
   
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -105,44 +107,94 @@ export default function InvoicePrintPreview() {
           </div>
         </div>
         
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end w-full sm:w-auto">
-          <select 
-            value={printConfig}
-            onChange={(e) => setPrintConfig(e.target.value as any)}
-            className="w-full sm:w-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 sm:text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 shadow-sm"
-          >
-            <option value="A4_half_page">A4 Standar (Setengah Halaman)</option>
-            <option value="thermal_58mm">Resi Thermal (58mm)</option>
-          </select>
-          <button 
-            onClick={handlePrint}
-            className="flex items-center justify-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-500/30 w-full sm:w-auto"
-          >
-            <Printer className="w-4 h-4" />
-            Cetak Dokumen
-          </button>
-          <button
-            onClick={() => {
-              try {
-                const txt = formatInvoiceToTxt(invoice, client, printConfig === 'thermal_58mm' ? 32 : 48);
-                const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `invoice-${invoice?.invoiceNumber || invoice?.id || 'document'}.txt`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-              } catch (err) {
-                console.error('Failed to download txt', err);
-                alert('Gagal mengunduh file .txt');
-              }
-            }}
-            className="flex items-center justify-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-green-700 transition-colors shadow-sm shadow-green-500/20 w-full sm:w-auto"
-          >
-            Download TXT
-          </button>
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <label className="sr-only">Pilih ukuran cetak</label>
+            <select 
+              value={printConfig}
+              onChange={(e) => setPrintConfig(e.target.value as any)}
+              className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 sm:text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 shadow-sm"
+            >
+              <option value="A4_half_page">A4 Standar (Setengah Halaman)</option>
+              <option value="thermal_58mm">Resi Thermal (58mm)</option>
+            </select>
+
+            <div className="min-w-[180px]"><PrinterMenu onChange={setSelectedPrinter} /></div>
+          </div>
+
+          <div className="ml-auto flex items-center gap-2 flex-wrap">
+            <button 
+              onClick={handlePrint}
+              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">Cetak Dokumen</span>
+            </button>
+
+            <button
+              onClick={async () => {
+                try {
+                  const txt = formatInvoiceToTxt(invoice, client, printConfig === 'thermal_58mm' ? 32 : 48);
+                  if (selectedPrinter && selectedPrinter.type === 'thermal') {
+                    if (navigator.share) {
+                      await (navigator as any).share({ text: txt });
+                      return;
+                    }
+                    const w = window.open('', '_blank');
+                    if (!w) throw new Error('Popup blocked');
+                    w.document.write('<pre>' + txt.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>');
+                    w.document.close();
+                    w.focus();
+                    w.print();
+                    w.close();
+                    return;
+                  }
+
+                  // fallback to download
+                  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `invoice-${invoice?.invoiceNumber || invoice?.id || 'document'}.txt`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                } catch (err) {
+                  console.error('Direct print failed', err);
+                  alert('Gagal cetak langsung. Mengunduh .txt sebagai fallback.');
+                }
+              }}
+              className="flex items-center gap-2 bg-purple-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors shadow-sm"
+            >
+              <span className="hidden sm:inline">Cetak Thermal Langsung</span>
+              <span className="sm:hidden text-xs">Thermal</span>
+            </button>
+
+            <button
+              onClick={() => {
+                try {
+                  const txt = formatInvoiceToTxt(invoice, client, printConfig === 'thermal_58mm' ? 32 : 48);
+                  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `invoice-${invoice?.invoiceNumber || invoice?.id || 'document'}.txt`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                } catch (err) {
+                  console.error('Failed to download txt', err);
+                  alert('Gagal mengunduh file .txt');
+                }
+              }}
+              className="flex items-center gap-2 bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors shadow-sm"
+            >
+              <span className="hidden sm:inline">Download TXT</span>
+              <span className="sm:hidden text-xs">TXT</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -158,20 +210,25 @@ export default function InvoicePrintPreview() {
 
       {/* Print Viewport Container */}
       <div className="bg-gray-200/50 dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-x-auto flex justify-center custom-scrollbar">
-        <div 
-          className={`bg-white shadow-xl ${
-            printConfig === 'thermal_58mm' ? 'w-[58mm] min-h-[100mm]' : 'w-[210mm] min-h-[297mm]'
-          }`}
-          style={{ padding: printConfig === 'thermal_58mm' ? '0' : '0' }} // Padding is typically handled inside template
-        >
-          {/* We pass a ref to a wrapper div inside the paper constraints */}
-          <div ref={printRef} className="w-full h-full bg-white print:m-0 print:p-0">
-            <PrintTemplate 
-              invoice={invoice} 
-              client={client} 
-              layout={layout} 
-              mode={printConfig} 
-            />
+        <div className="paper-wrapper">
+          <div
+            className="bg-white shadow-xl"
+            style={{
+              padding: 0,
+              width: '100%',
+              maxWidth: printConfig === 'thermal_58mm' ? '58mm' : '210mm',
+              minHeight: printConfig === 'thermal_58mm' ? '100mm' : '297mm',
+            }}
+          >
+            {/* We pass a ref to a wrapper div inside the paper constraints */}
+            <div ref={printRef} className="w-full h-full bg-white print:m-0 print:p-0 paper">
+              <PrintTemplate
+                invoice={invoice}
+                client={client}
+                layout={layout}
+                mode={printConfig}
+              />
+            </div>
           </div>
         </div>
       </div>
