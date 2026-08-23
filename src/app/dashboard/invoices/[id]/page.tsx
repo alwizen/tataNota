@@ -130,7 +130,7 @@ export default function InvoicePrintPreview() {
               try {
                 const txt = formatInvoiceToTxt(invoice, client, printConfig === 'thermal_58mm' ? 32 : 48);
                 if (selectedPrinter && selectedPrinter.type === 'thermal') {
-                  if (navigator.share) {
+                  if ((navigator as any).share) {
                     await (navigator as any).share({ text: txt });
                     return;
                   }
