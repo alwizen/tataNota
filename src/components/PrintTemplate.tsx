@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { formatCurrency } from "@/lib/utils";
+import { compileVisualTemplate } from "@/lib/templateBuilder";
 import type { Client, Invoice, InvoiceItem, LayoutTemplateDoc } from "@/types";
 
 interface PrintTemplateProps {
@@ -27,11 +28,6 @@ const DEFAULT_A4_HTML = `
         {{#if clientAddress}}<p class="a4-company-sub">{{clientAddress}}</p>{{/if}}
         {{#if clientContact}}<p class="a4-company-sub">{{clientContact}}</p>{{/if}}
       </div>
-    </div>
-
-    <div class="a4-doc-title">
-      <div class="a4-doc-label">INVOICE</div>
-      {{#if isPaid}}<span class="a4-paid-pill">LUNAS</span>{{/if}}
     </div>
   </div>
 
@@ -118,10 +114,13 @@ const DEFAULT_A4_CSS = `
 }
 .a4-sheet {
   position: relative;
+  display: flex;
+  flex-direction: column;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   color: #1e293b;
   padding: 22px 26px 20px 26px;
   width: 100%;
+  min-height: 274mm;
   box-sizing: border-box;
   font-size: 11.5px;
   line-height: 1.4;
@@ -131,6 +130,7 @@ const DEFAULT_A4_CSS = `
 @media print {
   .a4-sheet {
     padding: 0;
+    min-height: 268mm;
   }
 }
 .a4-accent-bar {
@@ -366,8 +366,8 @@ const DEFAULT_A4_CSS = `
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 18px;
-  padding-top: 8px;
+  margin-top: auto;
+  padding-top: 10px;
   border-top: 1px solid #e2e8f0;
   font-size: 10px;
   color: #64748b;
@@ -493,12 +493,22 @@ export function PrintTemplate({
   layout,
   mode,
 }: PrintTemplateProps) {
-  const finalHtmlTemplate =
-    layout?.templateHtml ||
-    (mode === "thermal_58mm" ? DEFAULT_THERMAL_HTML : DEFAULT_A4_HTML);
-  const finalCssTemplate =
-    layout?.templateCss ||
-    (mode === "thermal_58mm" ? DEFAULT_THERMAL_CSS : DEFAULT_A4_CSS);
+  const resolvedTemplate = useMemo(() => {
+    if (layout?.visualConfig?.blocks?.length) {
+      return compileVisualTemplate(layout.visualConfig, mode);
+    }
+    return {
+      templateHtml:
+        layout?.templateHtml ||
+        (mode === "thermal_58mm" ? DEFAULT_THERMAL_HTML : DEFAULT_A4_HTML),
+      templateCss:
+        layout?.templateCss ||
+        (mode === "thermal_58mm" ? DEFAULT_THERMAL_CSS : DEFAULT_A4_CSS),
+    };
+  }, [layout, mode]);
+
+  const finalHtmlTemplate = resolvedTemplate.templateHtml;
+  const finalCssTemplate = resolvedTemplate.templateCss;
 
   const compiledHtml = useMemo(() => {
     if (!invoice || !client) return "";
@@ -615,13 +625,17 @@ export function PrintTemplate({
       return !!variables[key]?.toString().trim();
     };
 
-    // Run twice to support 1 level of nested {{#if ...}} blocks cleanly
-    for (let pass = 0; pass < 2; pass++) {
-      html = html.replace(
-        /{{#if ([^}]+)}}([\s\S]*?){{\/if}}/g,
+    // Resolve innermost {{#if ...}}...{{/if}} blocks first so nested conditions never corrupt closing tags
+    const innermostIfRegex =
+      /{{#if\s+([^}]+)}}((?:(?!{{#if\b)[\s\S])*?){{\/if}}/g;
+    for (let pass = 0; pass < 10; pass++) {
+      const nextHtml = html.replace(
+        innermostIfRegex,
         (_match: string, key: string, content: string) =>
           resolveCondition(key.trim()) ? content : ""
       );
+      if (nextHtml === html) break;
+      html = nextHtml;
     }
 
     Object.keys(variables).forEach((key) => {

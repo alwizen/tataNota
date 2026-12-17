@@ -392,10 +392,10 @@ export function getPresetConfig(
     };
   }
 
-  // Default: a4_modern
+  // Default: a4_modern (mirrors the executive Standar A4 layout)
   return {
     version: 1,
-    accentColor: "#db2777",
+    accentColor: "#0f172a",
     fontFamily: "sans",
     fontSize: "md",
     blocks: [
@@ -410,16 +410,10 @@ export function getPresetConfig(
         align: "left",
       },
       {
-        id: "divider-1",
-        type: "divider",
-        visible: true,
-        dividerStyle: "solid",
-      },
-      {
         id: "title-1",
         type: "title",
         visible: true,
-        heading: "NOTA TAGIHAN",
+        heading: "INVOICE",
         subheading: "",
         align: "left",
       },
@@ -429,16 +423,16 @@ export function getPresetConfig(
         visible: true,
         invoiceNoLabel: "No. Tagihan",
         dateLabel: "Tanggal",
-        customerLabel: "Kepada Yth:",
+        customerLabel: "Ditagihkan Kepada",
       },
       {
         id: "items-1",
         type: "items",
         visible: true,
-        colDesc: "Deskripsi",
+        colDesc: "Deskripsi Barang / Jasa",
         colQty: "Qty",
-        colPrice: "Harga",
-        colTotal: "Total",
+        colPrice: "Harga Satuan",
+        colTotal: "Jumlah",
       },
       {
         id: "totals-1",
@@ -459,23 +453,14 @@ export function getPresetConfig(
         id: "notes-1",
         type: "notes",
         visible: true,
-        notesLabel: "Catatan:",
+        notesLabel: "Catatan / Keterangan",
         extraNote: "",
-      },
-      {
-        id: "custom-1",
-        type: "custom_text",
-        visible: true,
-        heading: "Info Pembayaran",
-        body: "Silakan lakukan pembayaran melalui rekening yang tertera atau tunai saat serah terima.",
-        align: "left",
-        boxStyle: "tinted",
       },
       {
         id: "footer-1",
         type: "footer",
         visible: true,
-        body: "Terima kasih atas kepercayaan Anda!",
+        body: "Terima kasih atas kepercayaan Anda.",
         align: "center",
       },
     ],
@@ -554,10 +539,10 @@ export function compileVisualTemplate(
   <div class="vb-company">
     <h1>{{clientName}}</h1>
     ${block.tagline ? `<p class="vb-tagline">${formatUserText(block.tagline)}</p>` : ""}
-    ${block.showAddress !== false ? `<p class="vb-muted">{{clientAddress}}</p>` : ""}
+    ${block.showAddress !== false ? `{{#if clientAddress}}<p class="vb-muted">{{clientAddress}}</p>{{/if}}` : ""}
     ${
       block.showContact !== false
-        ? `<p class="vb-muted">{{clientPhone}}{{#if clientEmail}} · {{clientEmail}}{{/if}}</p>`
+        ? `{{#if clientContact}}<p class="vb-muted">{{clientContact}}</p>{{/if}}`
         : ""
     }
   </div>
@@ -574,7 +559,7 @@ export function compileVisualTemplate(
       case "meta": {
         const noLabel = escapeHtml(block.invoiceNoLabel || "No. Tagihan");
         const dateLabel = escapeHtml(block.dateLabel || "Tanggal");
-        const custLabel = escapeHtml(block.customerLabel || "Kepada:");
+        const custLabel = escapeHtml(block.customerLabel || "Ditagihkan Kepada");
         if (isThermal) {
           return `
 <div class="vb-meta-thermal">
@@ -586,17 +571,24 @@ export function compileVisualTemplate(
         }
         return `
 <div class="vb-meta">
-  <div class="vb-meta-col">
-    <p><span class="vb-meta-label">${noLabel}:</span> <strong>{{invoiceNumber}}</strong></p>
-    <p><span class="vb-meta-label">${dateLabel}:</span> {{date}}</p>
+  <div class="vb-meta-bill">
+    <div class="vb-meta-kicker">${custLabel}</div>
+    {{#if customerName}}<div class="vb-meta-customer">{{customerName}}</div>{{/if}}
+    {{#if customerAddress}}<div class="vb-muted">{{customerAddress}}</div>{{/if}}
+    {{#if noCustomer}}<div class="vb-meta-customer">Pelanggan Umum</div>{{/if}}
   </div>
-  {{#if customerName}}
-  <div class="vb-meta-col vb-right">
-    <p class="vb-meta-label">${custLabel}</p>
-    <p><strong>{{customerName}}</strong></p>
-    {{#if customerAddress}}<p class="vb-muted">{{customerAddress}}</p>{{/if}}
+  <div class="vb-meta-info">
+    <table class="vb-meta-table">
+      <tr>
+        <td class="vb-meta-key">${noLabel}</td>
+        <td class="vb-meta-val vb-mono">{{invoiceNumber}}</td>
+      </tr>
+      <tr>
+        <td class="vb-meta-key">${dateLabel}</td>
+        <td class="vb-meta-val">{{dateFormatted}}</td>
+      </tr>
+    </table>
   </div>
-  {{/if}}
 </div>`;
       }
 
@@ -613,14 +605,15 @@ export function compileVisualTemplate(
 <table class="vb-items-table">
   <thead>
     <tr>
-      <th>${escapeHtml(block.colDesc || "Deskripsi")}</th>
-      <th class="text-center">${escapeHtml(block.colQty || "Qty")}</th>
-      <th class="text-right">${escapeHtml(block.colPrice || "Harga")}</th>
-      <th class="text-right">${escapeHtml(block.colTotal || "Total")}</th>
+      <th class="col-no text-center">No</th>
+      <th>${escapeHtml(block.colDesc || "Deskripsi Barang / Jasa")}</th>
+      <th class="col-qty text-center">${escapeHtml(block.colQty || "Qty")}</th>
+      <th class="col-price text-right">${escapeHtml(block.colPrice || "Harga Satuan")}</th>
+      <th class="col-total text-right">${escapeHtml(block.colTotal || "Jumlah")}</th>
     </tr>
   </thead>
   <tbody>
-    {{items_html}}
+    {{items_html_numbered}}
   </tbody>
 </table>`;
       }
@@ -757,6 +750,7 @@ export function compileVisualTemplate(
   const templateHtml = `<div class="vb-root ${
     isThermal ? "vb-thermal" : "vb-a4"
   }">
+  ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}
   ${watermarkHtml}
   ${blocksHtml}
 </div>`;
@@ -785,12 +779,22 @@ ${
   print-color-adjust: exact;
 }
 .vb-a4 {
-  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 20px 26px;
 }
 @media print {
   .vb-a4 {
     padding: 0;
+    min-height: 268mm;
   }
+}
+.vb-accent-bar {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, ${accent} 0%, #db2777 65%, #ec4899 100%);
+  border-radius: 2px;
+  margin-bottom: 14px;
 }
 .vb-thermal {
   max-width: 58mm;
@@ -853,14 +857,37 @@ ${
   border-top-style: dotted;
 }
 .vb-title {
-  margin: ${isThermal ? "6px 0" : "8px 0 10px 0"};
+  margin: ${isThermal ? "6px 0" : "4px 0 12px 0"};
+}
+.vb-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vb-title-center {
+  justify-content: center;
+}
+.vb-title-right {
+  justify-content: flex-end;
 }
 .vb-title h2 {
   margin: 0;
-  font-size: ${isThermal ? "1.1em" : "1.35em"};
+  font-size: ${isThermal ? "1.1em" : "1.45em"};
   font-weight: 800;
   letter-spacing: 0.06em;
   color: ${isThermal ? "#000000" : accent};
+}
+.vb-paid-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #047857;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
 }
 .vb-subtitle {
   margin: 2px 0 0 0;
@@ -872,19 +899,57 @@ ${
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  padding: 9px 12px;
+  padding: 10px 14px;
 }
-.vb-meta-col p {
-  margin: 1.5px 0;
+.vb-meta-bill {
+  flex: 1;
+  min-width: 0;
 }
-.vb-meta-label {
+.vb-meta-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: #64748b;
-  font-size: 0.88em;
+  margin-bottom: 2px;
 }
+.vb-meta-customer {
+  font-size: 1.08em;
+  font-weight: 700;
+  color: #0f172a;
+}
+.vb-meta-info {
+  flex-shrink: 0;
+}
+.vb-meta-table {
+  border-collapse: collapse;
+  font-size: 0.96em;
+}
+.vb-meta-table td {
+  padding: 2px 0;
+}
+.vb-meta-key {
+  color: #64748b;
+  padding-right: 12px !important;
+  text-align: left;
+}
+.vb-meta-val {
+  color: #0f172a;
+  font-weight: 700;
+  text-align: right;
+}
+.vb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.94em;
+}
+.col-no { width: 32px; color: #64748b; }
+.col-qty { width: 46px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-price { width: 112px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-total { width: 120px; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
 .vb-meta-thermal p {
   margin: 2px 0;
   font-size: 0.92em;
@@ -1064,8 +1129,8 @@ ${
   font-weight: 700;
 }
 .vb-footer {
-  margin-top: ${isThermal ? "10px" : "16px"};
-  padding-top: ${isThermal ? "6px" : "8px"};
+  margin-top: ${isThermal ? "10px" : "auto"};
+  padding-top: ${isThermal ? "6px" : "10px"};
   border-top: 1px ${isThermal ? "dashed #000" : "solid #e2e8f0"};
   font-size: 0.85em;
   color: ${isThermal ? "#000000" : "#64748b"};
