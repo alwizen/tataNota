@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
 import {
@@ -10,8 +10,46 @@ import {
   doc,
   serverTimestamp,
 } from "firebase/firestore";
-import { X, Loader2, Code2, Copy, Check } from "lucide-react";
-import type { LayoutTemplateDoc } from "@/types";
+import {
+  X,
+  Loader2,
+  GripVertical,
+  Eye,
+  EyeOff,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Sparkles,
+  Palette,
+  Type,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Receipt,
+  Wand2,
+} from "lucide-react";
+import type {
+  LayoutTemplateDoc,
+  TemplateBlock,
+  TemplateBlockType,
+  VisualTemplateConfig,
+} from "@/types";
+import {
+  ACCENT_PRESETS,
+  BLOCK_CATALOG,
+  FRIENDLY_TOKENS,
+  SAMPLE_CLIENT,
+  SAMPLE_INVOICE,
+  compileVisualTemplate,
+  createBlock,
+  getPresetConfig,
+} from "@/lib/templateBuilder";
+import { PrintTemplate } from "@/components/PrintTemplate";
 
 interface LayoutFormModalProps {
   isOpen: boolean;
@@ -19,21 +57,6 @@ interface LayoutFormModalProps {
   layoutToEdit?: LayoutTemplateDoc | null;
   onSuccess: () => void;
 }
-
-const TEMPLATE_VARIABLES = [
-  "{{invoiceNumber}}",
-  "{{date}}",
-  "{{clientName}}",
-  "{{clientAddress}}",
-  "{{clientPhone}}",
-  "{{customerName}}",
-  "{{items_html}}",
-  "{{subtotal}}",
-  "{{ppnAmount}}",
-  "{{grandTotal}}",
-  "{{notes}}",
-  "{{#if isPaid}}LUNAS{{/if}}",
-];
 
 export function LayoutFormModal({
   isOpen,
@@ -43,43 +66,217 @@ export function LayoutFormModal({
 }: LayoutFormModalProps) {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [htmlContent, setHtmlContent] = useState("");
-  const [cssContent, setCssContent] = useState("");
-  const [copiedVar, setCopiedVar] = useState<string | null>(null);
+
+  const [name, setName] = useState("");
+  const [formatType, setFormatType] = useState<"A4_half_page" | "thermal_58mm">(
+    "A4_half_page"
+  );
+  const [config, setConfig] = useState<VisualTemplateConfig>(() =>
+    getPresetConfig("a4_modern")
+  );
+  const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
+  const [previewPaid, setPreviewPaid] = useState(true);
+  const [isLegacyNotice, setIsLegacyNotice] = useState(false);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     if (layoutToEdit) {
-      setHtmlContent(layoutToEdit.templateHtml || "");
-      setCssContent(layoutToEdit.templateCss || "");
+      setName(layoutToEdit.name || "");
+      const docType = layoutToEdit.type || "A4_half_page";
+      setFormatType(docType);
+      if (layoutToEdit.visualConfig?.blocks?.length) {
+        setConfig(layoutToEdit.visualConfig);
+        setIsLegacyNotice(false);
+        setExpandedBlockId(layoutToEdit.visualConfig.blocks[0]?.id || null);
+      } else {
+        // Older HTML-only template: load matching visual preset so user can upgrade cleanly
+        const preset =
+          docType === "thermal_58mm"
+            ? getPresetConfig("thermal_compact")
+            : getPresetConfig("a4_modern");
+        setConfig(preset);
+        setIsLegacyNotice(true);
+        setExpandedBlockId(preset.blocks[0]?.id || null);
+      }
     } else {
-      setHtmlContent(
-        `<div class="invoice-container">\n  <h1>{{clientName}}</h1>\n  <p>No: {{invoiceNumber}} | Tanggal: {{date}}</p>\n  <p>Kepada: {{customerName}}</p>\n  <table>\n    <tbody>{{items_html}}</tbody>\n  </table>\n  <h3>Total: {{grandTotal}}</h3>\n</div>`
-      );
-      setCssContent(
-        `.invoice-container {\n  font-family: sans-serif;\n  padding: 24px;\n  color: #0f172a;\n}\n.invoice-container table {\n  width: 100%;\n  border-collapse: collapse;\n  margin: 16px 0;\n}`
-      );
+      setName("");
+      setFormatType("A4_half_page");
+      const fresh = getPresetConfig("a4_modern");
+      setConfig(fresh);
+      setIsLegacyNotice(false);
+      setExpandedBlockId(fresh.blocks[2]?.id || fresh.blocks[0]?.id || null);
     }
+    setMobileTab("editor");
   }, [layoutToEdit, isOpen]);
+
+  const compiled = useMemo(
+    () => compileVisualTemplate(config, formatType),
+    [config, formatType]
+  );
+
+  const previewLayout = useMemo<LayoutTemplateDoc>(
+    () => ({
+      id: "preview",
+      name: name || "Pratinjau Template",
+      type: formatType,
+      templateHtml: compiled.templateHtml,
+      templateCss: compiled.templateCss,
+      visualConfig: config,
+    }),
+    [name, formatType, compiled, config]
+  );
+
+  const previewInvoice = useMemo(
+    () => ({
+      ...SAMPLE_INVOICE,
+      status: previewPaid ? ("paid" as const) : ("draft" as const),
+    }),
+    [previewPaid]
+  );
 
   if (!isOpen) return null;
 
-  const handleCopyVariable = (v: string) => {
-    navigator.clipboard?.writeText(v).catch(() => {});
-    setCopiedVar(v);
-    setTimeout(() => setCopiedVar(null), 1500);
+  const handleFormatChange = (nextType: "A4_half_page" | "thermal_58mm") => {
+    setFormatType(nextType);
+    if (!layoutToEdit) {
+      const preset =
+        nextType === "thermal_58mm"
+          ? getPresetConfig("thermal_compact")
+          : getPresetConfig("a4_modern");
+      setConfig(preset);
+      setExpandedBlockId(preset.blocks[0]?.id || null);
+    }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const applyPreset = (
+    presetKey: "a4_modern" | "a4_receipt" | "thermal_compact"
+  ) => {
+    const nextConfig = getPresetConfig(presetKey);
+    setConfig(nextConfig);
+    setFormatType(
+      presetKey === "thermal_compact" ? "thermal_58mm" : "A4_half_page"
+    );
+    setExpandedBlockId(nextConfig.blocks[0]?.id || null);
+  };
+
+  const updateBlock = (id: string, patch: Partial<TemplateBlock>) => {
+    setConfig((prev) => ({
+      ...prev,
+      blocks: prev.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+    }));
+  };
+
+  const toggleBlockVisibility = (id: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      blocks: prev.blocks.map((b) =>
+        b.id === id ? { ...b, visible: !b.visible } : b
+      ),
+    }));
+  };
+
+  const removeBlock = (id: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      blocks: prev.blocks.filter((b) => b.id !== id),
+    }));
+    if (expandedBlockId === id) {
+      setExpandedBlockId(null);
+    }
+  };
+
+  const addBlock = (type: TemplateBlockType) => {
+    const newBlock = createBlock(type);
+    setConfig((prev) => ({
+      ...prev,
+      blocks: [...prev.blocks, newBlock],
+    }));
+    setExpandedBlockId(newBlock.id);
+  };
+
+  const moveBlockByIndex = (fromIndex: number, toIndex: number) => {
+    if (
+      fromIndex === toIndex ||
+      toIndex < 0 ||
+      toIndex >= config.blocks.length
+    ) {
+      return;
+    }
+    setConfig((prev) => {
+      const next = [...prev.blocks];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return { ...prev, blocks: next };
+    });
+  };
+
+  const handleDragStart = (id: string) => {
+    setDraggedId(id);
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (draggedId && draggedId !== targetId) {
+      setDragOverId(targetId);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const fromIndex = config.blocks.findIndex((b) => b.id === draggedId);
+    const toIndex = config.blocks.findIndex((b) => b.id === targetId);
+    if (fromIndex !== -1 && toIndex !== -1) {
+      moveBlockByIndex(fromIndex, toIndex);
+    }
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const appendToken = (
+    blockId: string,
+    field: "body" | "heading" | "extraNote",
+    currentValue: string | undefined,
+    token: string
+  ) => {
+    const base = currentValue || "";
+    const sep = base && !base.endsWith(" ") && !base.endsWith("\n") ? " " : "";
+    updateBlock(blockId, { [field]: `${base}${sep}${token}` });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!name.trim()) {
+      alert("Nama template wajib diisi.");
+      return;
+    }
 
     setLoading(true);
-    const formData = new FormData(e.currentTarget);
+    const { templateHtml, templateCss } = compileVisualTemplate(
+      config,
+      formatType
+    );
+
     const data = {
-      name: (formData.get("name") as string).trim(),
-      type: formData.get("type") as string,
-      templateHtml: htmlContent,
-      templateCss: cssContent,
+      name: name.trim(),
+      type: formatType,
+      visualConfig: config,
+      templateHtml,
+      templateCss,
     };
 
     try {
@@ -106,148 +303,1136 @@ export function LayoutFormModal({
     }
   };
 
-  const inputClass =
-    "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
+  const existingTypes = new Set(config.blocks.map((b) => b.type));
+  const addableCoreTypes = (
+    Object.keys(BLOCK_CATALOG) as TemplateBlockType[]
+  ).filter((t) => !BLOCK_CATALOG[t].repeatable && !existingTypes.has(t));
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
-              <Code2 className="h-4 w-4" />
+  const getBlockSummary = (block: TemplateBlock): string => {
+    switch (block.type) {
+      case "title":
+        return block.heading || "NOTA TAGIHAN";
+      case "header":
+        return block.tagline || "Logo, nama & alamat usaha";
+      case "meta":
+        return `${block.invoiceNoLabel || "No."} · ${block.dateLabel || "Tanggal"}`;
+      case "items":
+        return `${block.colDesc || "Deskripsi"} · ${block.colTotal || "Total"}`;
+      case "totals":
+        return block.grandTotalLabel || "Total Akhir";
+      case "paid_stamp":
+        return `Stempel "${block.stampText || "LUNAS"}"`;
+      case "notes":
+        return block.notesLabel || "Catatan";
+      case "custom_text":
+        return block.heading || block.body?.slice(0, 32) || "Teks kustom";
+      case "signature":
+        return `${block.leftSignLabel || "Penerima"} & ${block.rightSignLabel || "Hormat Kami"}`;
+      case "divider":
+        return block.dividerStyle === "dashed"
+          ? "Garis putus-putus"
+          : block.dividerStyle === "dotted"
+            ? "Garis titik-titik"
+            : "Garis lurus";
+      case "footer":
+        return block.body?.slice(0, 36) || "Ucapan penutup";
+    }
+  };
+
+  const inputClass =
+    "block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
+
+  const renderAlignButtons = (
+    value: "left" | "center" | "right" | undefined,
+    onChange: (next: "left" | "center" | "right") => void,
+    options: ("left" | "center" | "right")[] = ["left", "center", "right"]
+  ) => (
+    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+      {options.includes("left") && (
+        <button
+          type="button"
+          onClick={() => onChange("left")}
+          className={`rounded-md p-1.5 transition-colors ${
+            (value || "left") === "left"
+              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              : "text-slate-400 hover:text-slate-700"
+          }`}
+          title="Rata Kiri"
+        >
+          <AlignLeft className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {options.includes("center") && (
+        <button
+          type="button"
+          onClick={() => onChange("center")}
+          className={`rounded-md p-1.5 transition-colors ${
+            value === "center"
+              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              : "text-slate-400 hover:text-slate-700"
+          }`}
+          title="Rata Tengah"
+        >
+          <AlignCenter className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {options.includes("right") && (
+        <button
+          type="button"
+          onClick={() => onChange("right")}
+          className={`rounded-md p-1.5 transition-colors ${
+            value === "right"
+              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              : "text-slate-400 hover:text-slate-700"
+          }`}
+          title="Rata Kanan"
+        >
+          <AlignRight className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+
+  const renderBlockFields = (block: TemplateBlock) => {
+    switch (block.type) {
+      case "header":
+        return (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-3 text-xs text-slate-700 dark:text-slate-300">
+                <label className="inline-flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={block.showLogo !== false}
+                    onChange={(e) =>
+                      updateBlock(block.id, { showLogo: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  Tampilkan Logo
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={block.showAddress !== false}
+                    onChange={(e) =>
+                      updateBlock(block.id, { showAddress: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  Alamat
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={block.showContact !== false}
+                    onChange={(e) =>
+                      updateBlock(block.id, { showContact: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  Kontak
+                </label>
+              </div>
+              {formatType === "A4_half_page" &&
+                renderAlignButtons(
+                  block.align,
+                  (align) => updateBlock(block.id, { align }),
+                  ["left", "center"]
+                )}
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                {layoutToEdit ? "Edit Template Cetak" : "Buat Template Baru"}
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Slogan / Subjudul Usaha (Opsional)
+              </label>
+              <input
+                type="text"
+                value={block.tagline || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { tagline: e.target.value })
+                }
+                placeholder="Contoh: Melayani dengan Cepat & Amanah"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "title":
+        return (
+          <div className="space-y-3">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Teks Judul Dokumen
+                </label>
+                <input
+                  type="text"
+                  value={block.heading || ""}
+                  onChange={(e) =>
+                    updateBlock(block.id, { heading: e.target.value })
+                  }
+                  placeholder="NOTA PENJUALAN / INVOICE / KWITANSI"
+                  className={inputClass}
+                />
+              </div>
+              {renderAlignButtons(block.align, (align) =>
+                updateBlock(block.id, { align })
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Keterangan Tambahan di Bawah Judul (Opsional)
+              </label>
+              <input
+                type="text"
+                value={block.subheading || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { subheading: e.target.value })
+                }
+                placeholder="Contoh: Bukti transaksi resmi"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "meta":
+        return (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Nomor
+              </label>
+              <input
+                type="text"
+                value={block.invoiceNoLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { invoiceNoLabel: e.target.value })
+                }
+                placeholder="No. Tagihan"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Tanggal
+              </label>
+              <input
+                type="text"
+                value={block.dateLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { dateLabel: e.target.value })
+                }
+                placeholder="Tanggal"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Penerima
+              </label>
+              <input
+                type="text"
+                value={block.customerLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { customerLabel: e.target.value })
+                }
+                placeholder="Kepada Yth:"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "items":
+        return formatType === "thermal_58mm" ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Pada format Thermal 58mm, daftar barang otomatis tampil ringkas (nama
+            barang di atas, qty × harga = total di bawah).
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kolom Barang
+              </label>
+              <input
+                type="text"
+                value={block.colDesc || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { colDesc: e.target.value })
+                }
+                placeholder="Deskripsi"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kolom Qty
+              </label>
+              <input
+                type="text"
+                value={block.colQty || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { colQty: e.target.value })
+                }
+                placeholder="Qty"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kolom Harga
+              </label>
+              <input
+                type="text"
+                value={block.colPrice || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { colPrice: e.target.value })
+                }
+                placeholder="Harga"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kolom Total
+              </label>
+              <input
+                type="text"
+                value={block.colTotal || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { colTotal: e.target.value })
+                }
+                placeholder="Total"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "totals":
+        return (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Subtotal
+              </label>
+              <input
+                type="text"
+                value={block.subtotalLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { subtotalLabel: e.target.value })
+                }
+                placeholder="Subtotal"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Pajak / PPN
+              </label>
+              <input
+                type="text"
+                value={block.ppnLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { ppnLabel: e.target.value })
+                }
+                placeholder="PPN (11%)"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Total Akhir
+              </label>
+              <input
+                type="text"
+                value={block.grandTotalLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { grandTotalLabel: e.target.value })
+                }
+                placeholder="Total Akhir"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "paid_stamp":
+        return (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kata Stempel Saat Lunas
+              </label>
+              <input
+                type="text"
+                value={block.stampText || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { stampText: e.target.value })
+                }
+                placeholder="LUNAS"
+                className={inputClass}
+              />
+            </div>
+            {formatType === "A4_half_page" && (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Gaya Stempel
+                </label>
+                <select
+                  value={block.stampStyle || "watermark"}
+                  onChange={(e) =>
+                    updateBlock(block.id, {
+                      stampStyle: e.target.value as "watermark" | "badge",
+                    })
+                  }
+                  className={inputClass}
+                >
+                  <option value="watermark">Cap Transparan di Tengah</option>
+                  <option value="badge">Label Garis Sesuai Posisi Blok</option>
+                </select>
+              </div>
+            )}
+          </div>
+        );
+
+      case "notes":
+        return (
+          <div className="space-y-2.5">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Judul Bagian Catatan
+              </label>
+              <input
+                type="text"
+                value={block.notesLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { notesLabel: e.target.value })
+                }
+                placeholder="Catatan:"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Catatan Tambahan Tetap (Opsional)
+              </label>
+              <textarea
+                rows={2}
+                value={block.extraNote || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { extraNote: e.target.value })
+                }
+                placeholder="Akan selalu muncul di bawah catatan tagihan..."
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "custom_text":
+        return (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Judul Blok (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={block.heading || ""}
+                  onChange={(e) =>
+                    updateBlock(block.id, { heading: e.target.value })
+                  }
+                  placeholder="Contoh: Info Rekening / Garansi"
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div className="flex-1">
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Gaya Kotak
+                  </label>
+                  <select
+                    value={block.boxStyle || "tinted"}
+                    onChange={(e) =>
+                      updateBlock(block.id, {
+                        boxStyle: e.target.value as
+                          | "plain"
+                          | "tinted"
+                          | "accent",
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="plain">Polos</option>
+                    <option value="tinted">Kotak Lembut</option>
+                    <option value="accent">Garis Warna Aksen</option>
+                  </select>
+                </div>
+                {renderAlignButtons(block.align, (align) =>
+                  updateBlock(block.id, { align })
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Tulis Kata-Kata Anda Sendiri
+              </label>
+              <textarea
+                rows={3}
+                value={block.body || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { body: e.target.value })
+                }
+                placeholder="Tulis info transfer, syarat garansi, alamat medsos, atau pesan khusus..."
+                className={inputClass}
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-semibold text-slate-400">
+                  Sisipkan otomatis:
+                </span>
+                {FRIENDLY_TOKENS.map((item) => (
+                  <button
+                    key={item.token}
+                    type="button"
+                    onClick={() =>
+                      appendToken(block.id, "body", block.body, item.token)
+                    }
+                    className="rounded-md border border-teal-200 bg-teal-50/80 px-2 py-0.5 text-[10px] font-semibold text-teal-700 transition-colors hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300"
+                  >
+                    + {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+      case "signature":
+        return (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Tanda Tangan Kiri
+              </label>
+              <input
+                type="text"
+                value={block.leftSignLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { leftSignLabel: e.target.value })
+                }
+                placeholder="Penerima"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Tanda Tangan Kanan
+              </label>
+              <input
+                type="text"
+                value={block.rightSignLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { rightSignLabel: e.target.value })
+                }
+                placeholder="Hormat Kami"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Nama Penanda Tangan (Opsional)
+              </label>
+              <input
+                type="text"
+                value={block.rightSignName || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { rightSignName: e.target.value })
+                }
+                placeholder="Kosongkan = Nama Klien"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        );
+
+      case "divider":
+        return (
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+              Model Garis:
+            </span>
+            {(
+              [
+                { id: "solid", label: "Lurus" },
+                { id: "dashed", label: "Putus-putus" },
+                { id: "dotted", label: "Titik-titik" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => updateBlock(block.id, { dividerStyle: opt.id })}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  (block.dividerStyle || "solid") === opt.id
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        );
+
+      case "footer":
+        return (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Kata-Kata Penutup
+              </label>
+              {renderAlignButtons(
+                block.align || "center",
+                (align) => updateBlock(block.id, { align }),
+                ["left", "center", "right"]
+              )}
+            </div>
+            <textarea
+              rows={2}
+              value={block.body || ""}
+              onChange={(e) => updateBlock(block.id, { body: e.target.value })}
+              placeholder="Terima kasih atas kepercayaan Anda!"
+              className={inputClass}
+            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-semibold text-slate-400">
+                Sisipkan otomatis:
+              </span>
+              {FRIENDLY_TOKENS.slice(0, 3).map((item) => (
+                <button
+                  key={item.token}
+                  type="button"
+                  onClick={() =>
+                    appendToken(block.id, "body", block.body, item.token)
+                  }
+                  className="rounded-md border border-teal-200 bg-teal-50/80 px-2 py-0.5 text-[10px] font-semibold text-teal-700 hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300"
+                >
+                  + {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="flex h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:h-[92vh] sm:rounded-3xl">
+        {/* Top Modal Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 text-white shadow-xs">
+              <Wand2 className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+                {layoutToEdit ? "Edit Template Visual" : "Buat Template Visual"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Sesuaikan struktur HTML dan gaya CSS sesuai identitas usaha.
+                Susun bagian nota dengan drag &amp; drop dan tulis kata-kata
+                Anda sendiri.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
-            aria-label="Tutup modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col overflow-hidden">
-          <div className="grid flex-1 grid-cols-1 gap-5 overflow-y-auto px-6 py-5 lg:grid-cols-2 custom-scrollbar">
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Template *
-                </label>
-                <input
-                  required
-                  type="text"
-                  name="name"
-                  defaultValue={layoutToEdit?.name}
-                  placeholder="Contoh: Nota Toko Utama"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Tipe Format *
-                </label>
-                <select
-                  name="type"
-                  required
-                  defaultValue={layoutToEdit?.type || "A4_half_page"}
-                  className={inputClass}
-                >
-                  <option value="A4_half_page">
-                    A4 Standar (Setengah Halaman)
-                  </option>
-                  <option value="thermal_58mm">Resi Thermal (58mm)</option>
-                </select>
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Template HTML *
-                  </label>
-                  <span className="text-[11px] text-slate-400">
-                    Sintaks Handlebars
-                  </span>
-                </div>
-                <textarea
-                  required
-                  value={htmlContent}
-                  onChange={(e) => setHtmlContent(e.target.value)}
-                  rows={10}
-                  spellCheck={false}
-                  className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-900 transition-colors focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
+          <div className="flex items-center gap-2">
+            {/* Mobile Editor / Preview Switcher */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileTab("editor")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  mobileTab === "editor"
+                    ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white"
+                    : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                Susun
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab("preview")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  mobileTab === "preview"
+                    ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white"
+                    : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                Pratinjau
+              </button>
             </div>
 
-            <div className="flex flex-col space-y-4">
-              <div className="flex flex-1 flex-col">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Gaya CSS
-                </label>
-                <textarea
-                  value={cssContent}
-                  onChange={(e) => setCssContent(e.target.value)}
-                  rows={10}
-                  spellCheck={false}
-                  className="block min-h-[210px] w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-900 transition-colors focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+              aria-label="Tutup editor"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Main Split Workspace */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[440px_1fr] xl:grid-cols-[480px_1fr]">
+            {/* LEFT PANEL: Visual Builder Controls */}
+            <div
+              className={`min-h-0 overflow-y-auto border-r border-slate-100 p-5 space-y-5 dark:border-slate-800 custom-scrollbar ${
+                mobileTab === "preview" ? "hidden lg:block" : "block"
+              }`}
+            >
+              {isLegacyNotice && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+                  Template ini sebelumnya dibuat dengan mode kode lama. Saat
+                  disimpan, template akan diperbarui ke format Visual Drag &amp;
+                  Drop agar lebih mudah diubah kapan saja.
+                </div>
+              )}
+
+              {/* Name & Format */}
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Nama Template *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Contoh: Nota Toko Utama / Struk Kasir"
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Ukuran Kertas
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleFormatChange("A4_half_page")}
+                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                        formatType === "A4_half_page"
+                          ? "border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      }`}
+                    >
+                      <FileText className="h-4 w-4" />
+                      A4 Standar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFormatChange("thermal_58mm")}
+                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                        formatType === "thermal_58mm"
+                          ? "border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      }`}
+                    >
+                      <Receipt className="h-4 w-4" />
+                      Thermal 58mm
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Presets */}
+                <div>
+                  <span className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <Sparkles className="h-3 w-3 text-teal-500" />
+                    Mulai cepat dari contoh siap pakai:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => applyPreset("a4_modern")}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      Nota Profesional A4
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset("a4_receipt")}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      Kwitansi Resmi A4
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset("thermal_compact")}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      Struk Kasir 58mm
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-teal-200/70 bg-teal-50/60 p-4 dark:border-teal-500/20 dark:bg-teal-950/30">
-                <p className="mb-2 text-xs font-bold text-teal-900 dark:text-teal-200">
-                  Variabel Tersedia (ketuk untuk salin):
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {TEMPLATE_VARIABLES.map((v) => {
-                    const isCopied = copiedVar === v;
+              {/* Global Style Card */}
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-3 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <Palette className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  Warna &amp; Gaya Huruf
+                </div>
+
+                {formatType === "A4_half_page" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ACCENT_PRESETS.map((c) => {
+                      const active =
+                        config.accentColor.toLowerCase() ===
+                        c.value.toLowerCase();
+                      return (
+                        <button
+                          key={c.value}
+                          type="button"
+                          onClick={() =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              accentColor: c.value,
+                            }))
+                          }
+                          className={`h-7 w-7 rounded-full transition-transform ${
+                            active
+                              ? "scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900"
+                              : "hover:scale-105"
+                          }`}
+                          style={{ backgroundColor: c.value }}
+                          title={c.name}
+                          aria-label={`Pilih warna ${c.name}`}
+                        />
+                      );
+                    })}
+                    <label
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      title="Pilih warna kustom"
+                    >
+                      <input
+                        type="color"
+                        value={config.accentColor}
+                        onChange={(e) =>
+                          setConfig((prev) => ({
+                            ...prev,
+                            accentColor: e.target.value,
+                          }))
+                        }
+                        className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                      />
+                      Lainnya
+                    </label>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <Type className="h-3 w-3" />
+                      Gaya Huruf
+                    </label>
+                    <select
+                      value={config.fontFamily}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          fontFamily: e.target
+                            .value as VisualTemplateConfig["fontFamily"],
+                        }))
+                      }
+                      className={inputClass}
+                    >
+                      <option value="sans">Modern (Sans)</option>
+                      <option value="serif">Klasik (Serif)</option>
+                      <option value="mono">Struk (Monospace)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Ukuran Teks
+                    </label>
+                    <select
+                      value={config.fontSize}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          fontSize: e.target
+                            .value as VisualTemplateConfig["fontSize"],
+                        }))
+                      }
+                      className={inputClass}
+                    >
+                      <option value="sm">Ringkas</option>
+                      <option value="md">Normal</option>
+                      <option value="lg">Besar</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Draggable Block List */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Susunan Bagian Nota ({config.blocks.length})
+                  </p>
+                  <span className="text-[11px] text-slate-400">
+                    Seret atau pakai panah ↑↓
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {config.blocks.map((block, index) => {
+                    const isExpanded = expandedBlockId === block.id;
+                    const isDragged = draggedId === block.id;
+                    const isDropTarget = dragOverId === block.id;
+                    const meta = BLOCK_CATALOG[block.type];
+
                     return (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => handleCopyVariable(v)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 py-1 font-mono text-[11px] text-teal-800 transition-colors hover:bg-teal-100 dark:border-teal-500/30 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-900/40"
+                      <div
+                        key={block.id}
+                        draggable
+                        onDragStart={() => handleDragStart(block.id)}
+                        onDragOver={(e) => handleDragOver(e, block.id)}
+                        onDrop={(e) => handleDrop(e, block.id)}
+                        onDragEnd={handleDragEnd}
+                        className={`rounded-2xl border transition-all ${
+                          isDropTarget
+                            ? "border-teal-500 ring-2 ring-teal-500/25 bg-teal-50/40 dark:bg-teal-500/10"
+                            : isExpanded
+                              ? "border-teal-300 bg-white shadow-xs dark:border-teal-500/40 dark:bg-slate-900"
+                              : "border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
+                        } ${isDragged ? "opacity-50" : ""} ${
+                          !block.visible ? "opacity-60" : ""
+                        }`}
                       >
-                        <span>{v}</span>
-                        {isCopied ? (
-                          <Check className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-2.5 w-2.5 opacity-60" />
+                        <div className="flex items-center gap-1.5 px-2.5 py-2.5">
+                          {/* Drag Grip */}
+                          <div
+                            className="cursor-grab rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:hover:bg-slate-800"
+                            title="Seret untuk memindahkan urutan"
+                          >
+                            <GripVertical className="h-4 w-4" />
+                          </div>
+
+                          {/* Expandable Title */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedBlockId(isExpanded ? null : block.id)
+                            }
+                            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                          >
+                            <ChevronRight
+                              className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                                isExpanded ? "rotate-90 text-teal-600" : ""
+                              }`}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                                {meta.label}
+                              </p>
+                              <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">
+                                {getBlockSummary(block)}
+                              </p>
+                            </div>
+                          </button>
+
+                          {/* Controls: Up / Down / Eye / Delete */}
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => moveBlockByIndex(index, index - 1)}
+                              disabled={index === 0}
+                              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-25 dark:hover:bg-slate-800"
+                              title="Pindah ke atas"
+                              aria-label="Pindah ke atas"
+                            >
+                              <ChevronUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveBlockByIndex(index, index + 1)}
+                              disabled={index === config.blocks.length - 1}
+                              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-25 dark:hover:bg-slate-800"
+                              title="Pindah ke bawah"
+                              aria-label="Pindah ke bawah"
+                            >
+                              <ChevronDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleBlockVisibility(block.id)}
+                              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-teal-600 dark:hover:bg-slate-800"
+                              title={
+                                block.visible
+                                  ? "Sembunyikan bagian ini"
+                                  : "Tampilkan bagian ini"
+                              }
+                            >
+                              {block.visible ? (
+                                <Eye className="h-3.5 w-3.5" />
+                              ) : (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeBlock(block.id)}
+                              className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                              title="Hapus bagian ini"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="border-t border-slate-100 bg-slate-50/50 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-800/30">
+                            {renderBlockFields(block)}
+                          </div>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
               </div>
+
+              {/* Add New Block Section */}
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-3.5 space-y-2.5 dark:border-slate-700 dark:bg-slate-800/30">
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Tambah Bagian Baru
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => addBlock("custom_text")}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-50 px-3 py-2.5 text-xs font-bold text-teal-700 ring-1 ring-teal-500/25 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25"
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Blok Kata-Kata Sendiri
+                </button>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => addBlock("divider")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Garis Pemisah
+                  </button>
+                  {addableCoreTypes.map((typeKey) => (
+                    <button
+                      key={typeKey}
+                      type="button"
+                      onClick={() => addBlock(typeKey)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      <Plus className="h-3 w-3" />
+                      {BLOCK_CATALOG[typeKey].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT PANEL: Live WYSIWYG Preview */}
+            <div
+              className={`bg-preview-grid flex min-h-0 flex-col overflow-hidden bg-slate-100/80 dark:bg-slate-950/70 ${
+                mobileTab === "editor" ? "hidden lg:flex" : "flex"
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-2.5 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/80">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span>Pratinjau Langsung</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    {formatType === "thermal_58mm" ? "Thermal 58mm" : "A4"}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewPaid((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    previewPaid
+                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      : "bg-slate-100 text-slate-600 ring-1 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300"
+                  }`}
+                >
+                  {previewPaid ? (
+                    <CheckCircle2 className="h-3 w-3" />
+                  ) : (
+                    <Clock className="h-3 w-3" />
+                  )}
+                  Contoh: {previewPaid ? "Lunas" : "Draft"}
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-auto p-4 sm:p-6 custom-scrollbar">
+                <div className="mx-auto flex justify-center">
+                  <div
+                    className="bg-white shadow-xl shadow-slate-900/15 ring-1 ring-slate-900/5 transition-all"
+                    style={{
+                      width: "100%",
+                      maxWidth:
+                        formatType === "thermal_58mm" ? "58mm" : "620px",
+                    }}
+                  >
+                    <PrintTemplate
+                      invoice={previewInvoice}
+                      client={SAMPLE_CLIENT}
+                      layout={previewLayout}
+                      mode={formatType}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/80">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 disabled:opacity-50"
-            >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan Template
-            </button>
+          {/* Bottom Modal Footer */}
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/90 sm:px-6">
+            <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
+              Template ini bisa dipilih sebagai default pada menu{" "}
+              <strong>Klien</strong>.
+            </p>
+            <div className="ml-auto flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-6 py-2 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 disabled:opacity-50"
+              >
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Simpan Template
+              </button>
+            </div>
           </div>
         </form>
       </div>

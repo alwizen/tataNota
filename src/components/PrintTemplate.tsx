@@ -11,193 +11,373 @@ interface PrintTemplateProps {
   mode: "A4_half_page" | "thermal_58mm";
 }
 
-// These are base default templates if no custom layout is defined
+// Executive compact A4 default template
 const DEFAULT_A4_HTML = `
-<div class="a4-container">
-  <div class="header">
-    {{#if isPaid}}<div class="stamp-lunas">LUNAS</div>{{/if}}
-    {{#if logo}}
-      <img src="{{logo}}" class="logo" />
-    {{/if}}
-    <div class="company-info">
-      <h1>{{clientName}}</h1>
-      <p>{{clientAddress}}</p>
-      <p>{{clientPhone}} | {{clientEmail}}</p>
+<div class="a4-sheet">
+  <div class="a4-accent-bar"></div>
+  {{#if isPaid}}<div class="a4-watermark">LUNAS</div>{{/if}}
+
+  <div class="a4-header">
+    <div class="a4-brand">
+      {{#if logo}}
+        <img src="{{logo}}" class="a4-logo" alt="Logo" />
+      {{/if}}
+      <div class="a4-company">
+        <h1>{{clientName}}</h1>
+        {{#if clientAddress}}<p class="a4-company-sub">{{clientAddress}}</p>{{/if}}
+        {{#if clientContact}}<p class="a4-company-sub">{{clientContact}}</p>{{/if}}
+      </div>
     </div>
-  </div>
-  
-  <div class="divider"></div>
-  
-  <div class="invoice-meta">
-    <div class="meta-col">
-      <h2>TAGIHAN</h2>
-      <p><strong>No:</strong> {{invoiceNumber}}</p>
-      <p><strong>Bulan/Tgl:</strong> {{date}}</p>
+
+    <div class="a4-doc-title">
+      <div class="a4-doc-label">INVOICE</div>
+      {{#if isPaid}}<span class="a4-paid-pill">LUNAS</span>{{/if}}
     </div>
-    {{#if customerName}}
-    <div class="meta-col text-right">
-      <h3>Kepada:</h3>
-      <p><strong>{{customerName}}</strong></p>
-      <p>{{customerAddress}}</p>
-    </div>
-    {{/if}}
   </div>
 
-  <table class="items-table">
+  <div class="a4-meta-card">
+    <div class="a4-bill-to">
+      <div class="a4-kicker">Ditagihkan Kepada</div>
+      {{#if customerName}}
+        <div class="a4-customer-name">{{customerName}}</div>
+        {{#if customerAddress}}<div class="a4-customer-addr">{{customerAddress}}</div>{{/if}}
+      {{/if}}
+      {{#if noCustomer}}
+        <div class="a4-customer-name">Pelanggan Umum</div>
+      {{/if}}
+    </div>
+
+    <div class="a4-meta-table-wrap">
+      <table class="a4-meta-table">
+        <tr>
+          <td class="a4-meta-key">No. Tagihan</td>
+          <td class="a4-meta-val a4-mono">{{invoiceNumber}}</td>
+        </tr>
+        <tr>
+          <td class="a4-meta-key">Tanggal</td>
+          <td class="a4-meta-val">{{dateFormatted}}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <table class="a4-items-table">
     <thead>
       <tr>
-        <th>Deskripsi</th>
-        <th class="text-center">Qty</th>
-        <th class="text-right">Harga</th>
-        <th class="text-right">Total</th>
+        <th class="col-no text-center">No</th>
+        <th class="col-desc">Deskripsi Barang / Jasa</th>
+        <th class="col-qty text-center">Qty</th>
+        <th class="col-price text-right">Harga Satuan</th>
+        <th class="col-total text-right">Jumlah</th>
       </tr>
     </thead>
     <tbody>
-      {{items_html}}
+      {{items_html_numbered}}
     </tbody>
   </table>
 
-  <div class="totals-section">
-    <div class="notes-box">
-      <strong>Catatan:</strong><br/>
-      {{notes}}
+  <div class="a4-bottom">
+    <div class="a4-notes-col">
+      {{#if notes}}
+        <div class="a4-notes-box">
+          <div class="a4-kicker">Catatan / Keterangan</div>
+          <div class="a4-notes-text">{{notes}}</div>
+        </div>
+      {{/if}}
     </div>
-    <div class="totals-box">
-      <div class="totals-row">
-        <span>Subtotal:</span>
-        <span>{{subtotal}}</span>
+
+    <div class="a4-summary-col">
+      <div class="a4-summary-row">
+        <span>Subtotal</span>
+        <span class="a4-num">{{subtotal}}</span>
       </div>
       {{#if usePpn}}
-      <div class="totals-row">
-        <span>PPN (11%):</span>
-        <span>{{ppnAmount}}</span>
+      <div class="a4-summary-row">
+        <span>PPN (11%)</span>
+        <span class="a4-num">{{ppnAmount}}</span>
       </div>
       {{/if}}
-      <div class="totals-row grand-total">
-        <span>Total Akhir:</span>
-        <span>{{grandTotal}}</span>
+      <div class="a4-summary-total">
+        <span>Total Akhir</span>
+        <span class="a4-num">{{grandTotal}}</span>
       </div>
     </div>
   </div>
-  
-  <div class="footer">
-    <p>Terima kasih atas kepercayaan Anda!</p>
+
+  <div class="a4-footer">
+    <span>Terima kasih atas kepercayaan Anda.</span>
+    <span class="a4-footer-brand">{{clientName}}</span>
   </div>
 </div>
 `;
 
 const DEFAULT_A4_CSS = `
-.a4-container {
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+.a4-sheet {
   position: relative;
-  font-family: Arial, sans-serif;
-  color: #1f2937;
-  padding: 40px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  color: #1e293b;
+  padding: 22px 26px 20px 26px;
   width: 100%;
   box-sizing: border-box;
+  font-size: 11.5px;
+  line-height: 1.4;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
-.stamp-lunas { 
-  position: absolute; 
-  top: 50%; left: 50%; 
-  transform: translate(-50%, -50%) rotate(-30deg); 
-  font-size: 100px; 
-  color: rgba(34, 197, 94, 0.25); 
-  border: 10px solid rgba(34, 197, 94, 0.25); 
-  padding: 10px 40px; 
-  border-radius: 24px; 
-  font-weight: 900; 
-  letter-spacing: 15px; 
-  z-index: 10; 
-  pointer-events: none; 
+@media print {
+  .a4-sheet {
+    padding: 0;
+  }
 }
-.header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-.logo {
-  max-width: 120px;
-  max-height: 80px;
-  object-fit: contain;
-}
-.company-info h1 {
-  margin: 0 0 5px 0;
-  font-size: 24px;
-  color: #111827;
-}
-.company-info p {
-  margin: 0;
-  font-size: 14px;
-  color: #4b5563;
-}
-.divider {
-  border-bottom: 2px solid #e5e7eb;
-  margin-bottom: 20px;
-}
-.invoice-meta {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 30px;
-}
-.meta-col h2 { margin: 0 0 10px 0; font-size: 20px; letter-spacing: 2px; }
-.meta-col h3 { margin: 0 0 5px 0; font-size: 14px; color: #6b7280; text-transform: uppercase; }
-.meta-col p { margin: 3px 0; font-size: 14px; }
-.text-right { text-align: right; }
-.text-center { text-align: center; }
-.items-table {
+.a4-accent-bar {
+  height: 4px;
   width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 30px;
+  background: linear-gradient(90deg, #0f172a 0%, #0d9488 65%, #0284c7 100%);
+  border-radius: 2px;
+  margin-bottom: 14px;
 }
-.items-table th {
-  background-color: #f9fafb;
-  padding: 12px 8px;
-  text-align: left;
-  font-size: 14px;
-  border-bottom: 2px solid #e5e7eb;
+.a4-watermark {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  color: rgba(16, 185, 129, 0.14);
+  border: 4px solid rgba(16, 185, 129, 0.18);
+  padding: 4px 22px;
+  border-radius: 10px;
+  z-index: 5;
+  pointer-events: none;
+  white-space: nowrap;
 }
-.items-table th.text-right { text-align: right; }
-.items-table th.text-center { text-align: center; }
-.items-table td {
-  padding: 12px 8px;
-  border-bottom: 1px solid #e5e7eb;
-  font-size: 14px;
-}
-.totals-section {
+.a4-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 40px;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
 }
-.notes-box {
-  width: 50%;
-  font-size: 13px;
-  color: #6b7280;
+.a4-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.a4-logo {
+  max-width: 64px;
+  max-height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.a4-company h1 {
+  margin: 0 0 3px 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+  line-height: 1.25;
+}
+.a4-company-sub {
+  margin: 1px 0 0 0;
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.35;
+}
+.a4-doc-title {
+  text-align: right;
+  flex-shrink: 0;
+}
+.a4-doc-label {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0f172a;
+  line-height: 1.1;
+}
+.a4-paid-pill {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 9px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #047857;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+}
+.a4-meta-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.a4-bill-to {
+  flex: 1;
+  min-width: 0;
+}
+.a4-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+.a4-customer-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+.a4-customer-addr {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #475569;
   white-space: pre-wrap;
 }
-.totals-box {
-  width: 40%;
+.a4-meta-table-wrap {
+  flex-shrink: 0;
 }
-.totals-row {
+.a4-meta-table {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.a4-meta-table td {
+  padding: 2px 0;
+}
+.a4-meta-key {
+  color: #64748b;
+  padding-right: 12px !important;
+  text-align: left;
+}
+.a4-meta-val {
+  color: #0f172a;
+  font-weight: 700;
+  text-align: right;
+}
+.a4-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+}
+.a4-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+  border: 1px solid #e2e8f0;
+}
+.a4-items-table thead th {
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 7px 9px;
+  text-align: left;
+  white-space: nowrap;
+}
+.a4-items-table thead th.text-right { text-align: right; }
+.a4-items-table thead th.text-center { text-align: center; }
+.a4-items-table tbody td {
+  padding: 6.5px 9px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #1e293b;
+  vertical-align: top;
+}
+.a4-items-table tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.a4-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.col-no { width: 32px; color: #64748b; }
+.col-qty { width: 46px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-price { width: 112px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-total { width: 120px; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.a4-bottom {
   display: flex;
   justify-content: space-between;
-  padding: 8px 0;
-  font-size: 14px;
+  align-items: flex-start;
+  gap: 20px;
+  margin-top: 6px;
 }
-.grand-total {
-  font-weight: bold;
-  font-size: 18px;
-  border-top: 2px solid #e5e7eb;
-  margin-top: 8px;
-  padding-top: 12px;
+.a4-notes-col {
+  flex: 1;
+  min-width: 0;
 }
-.footer {
-  text-align: center;
-  font-size: 12px;
-  color: #9ca3af;
-  margin-top: 40px;
+.a4-notes-box {
+  border-left: 3px solid #0d9488;
+  background-color: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 0 5px 5px 0;
+}
+.a4-notes-text {
+  font-size: 11px;
+  color: #334155;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.a4-summary-col {
+  width: 245px;
+  flex-shrink: 0;
+}
+.a4-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: #475569;
+}
+.a4-summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  padding: 8px 10px;
+  background-color: #f1f5f9;
+  border-top: 2px solid #0f172a;
+  border-radius: 0 0 5px 5px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.a4-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.a4-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 10px;
+  color: #64748b;
+}
+.a4-footer-brand {
+  font-weight: 600;
+  color: #475569;
 }
 /* Responsive wrapper helpers */
-.paper-wrapper { width: 100%; display:flex; justify-content:center; }
+.paper-wrapper { width: 100%; display: flex; justify-content: center; }
 .paper { width: 100%; max-width: 210mm; box-sizing: border-box; }
 .paper img { max-width: 100%; height: auto; }
 `;
@@ -275,37 +455,63 @@ p { margin: 2px 0; }
 .items td { padding: 2px 0; vertical-align: top; }
 .right { text-align: right; }
 .totals { width: 100%; border-spacing: 0; margin-top: 5px; margin-bottom: 12px; }
-    .totals td { padding: 2px 0; }
-    .bold { font-weight: bold; }
-    .stamp-lunas-thermal { text-align: center; font-size: 14px; font-weight: bold; border-top: 2px dashed #000; border-bottom: 2px dashed #000; margin: 12px 0; padding: 5px 0; }
+.totals td { padding: 2px 0; }
+.bold { font-weight: bold; }
+.stamp-lunas-thermal { text-align: center; font-size: 14px; font-weight: bold; border-top: 2px dashed #000; border-bottom: 2px dashed #000; margin: 12px 0; padding: 5px 0; }
 
-    /* Responsive helpers for thermal */
-    .paper-wrapper { width: 100%; display:flex; justify-content:center; }
-    .paper { width: 100%; max-width: 58mm; box-sizing: border-box; }
+/* Responsive helpers for thermal */
+.paper-wrapper { width: 100%; display: flex; justify-content: center; }
+.paper { width: 100%; max-width: 58mm; box-sizing: border-box; }
 `;
 
-export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplateProps) {
-  const finalHtmlTemplate = layout?.templateHtml || (mode === 'thermal_58mm' ? DEFAULT_THERMAL_HTML : DEFAULT_A4_HTML);
-  const finalCssTemplate = layout?.templateCss || (mode === 'thermal_58mm' ? DEFAULT_THERMAL_CSS : DEFAULT_A4_CSS);
+function formatDateIndonesian(isoDate?: string): string {
+  if (!isoDate) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  const parsed = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3])
+  );
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function PrintTemplate({
+  invoice,
+  client,
+  layout,
+  mode,
+}: PrintTemplateProps) {
+  const finalHtmlTemplate =
+    layout?.templateHtml ||
+    (mode === "thermal_58mm" ? DEFAULT_THERMAL_HTML : DEFAULT_A4_HTML);
+  const finalCssTemplate =
+    layout?.templateCss ||
+    (mode === "thermal_58mm" ? DEFAULT_THERMAL_CSS : DEFAULT_A4_CSS);
 
   const compiledHtml = useMemo(() => {
     if (!invoice || !client) return "";
 
-    // Parse simple handlebars-like syntax
     let html = finalHtmlTemplate;
 
-    // Helper to calculate total for single item
     const calcItemTotal = (item: InvoiceItem) => {
       const sub = item.qty * Number(item.price || 0);
-      const disc = item.discountType === 'percentage' 
-        ? sub * (item.discountValue / 100) 
-        : item.discountValue;
+      const disc =
+        item.discountType === "percentage"
+          ? sub * (item.discountValue / 100)
+          : item.discountValue;
       return Math.max(0, sub - disc);
     };
 
-    // Generate Items HTML
     let itemsHtml = "";
-    if (mode === 'thermal_58mm') {
+    let itemsHtmlNumbered = "";
+
+    if (mode === "thermal_58mm") {
       invoice.items.forEach((item: InvoiceItem) => {
         itemsHtml += `
           <tr><td colspan="2">${item.itemName}</td></tr>
@@ -315,73 +521,105 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
           </tr>
         `;
       });
+      itemsHtmlNumbered = itemsHtml;
     } else {
-      invoice.items.forEach((item: InvoiceItem) => {
+      invoice.items.forEach((item: InvoiceItem, idx: number) => {
+        const discountMarkup =
+          item.discountValue > 0
+            ? `<div style="color:#64748b;font-size:10px;margin-top:2px;">Diskon: ${
+                item.discountType === "percentage"
+                  ? `${item.discountValue}%`
+                  : formatCurrency(item.discountValue)
+              }</div>`
+            : "";
+
         itemsHtml += `
           <tr>
-            <td>
-              ${item.itemName}
-              ${item.discountValue > 0 ? `<br><small style="color:#6b7280; font-size:11px;">Discount: ${item.discountType === 'percentage' ? item.discountValue+'%' : formatCurrency(item.discountValue)}</small>` : ''}
-            </td>
+            <td>${item.itemName}${discountMarkup}</td>
             <td class="text-center">${item.qty}</td>
             <td class="text-right">${formatCurrency(Number(item.price || 0))}</td>
             <td class="text-right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>
         `;
+
+        itemsHtmlNumbered += `
+          <tr>
+            <td class="col-no text-center">${idx + 1}</td>
+            <td class="col-desc">${item.itemName}${discountMarkup}</td>
+            <td class="col-qty text-center">${item.qty}</td>
+            <td class="col-price text-right">${formatCurrency(Number(item.price || 0))}</td>
+            <td class="col-total text-right">${formatCurrency(calcItemTotal(item))}</td>
+          </tr>
+        `;
       });
     }
 
-    // Replace items first
+    html = html.replace(/{{items_html_numbered}}/g, itemsHtmlNumbered);
     html = html.replace(/{{items_html}}/g, itemsHtml);
 
-    // Replace simple conditions
     if (client.logoUrl) {
-      html = html.replace(/{{#if logo}}([\s\S]*?){{\/if}}/g, `$1`.replace(/{{logo}}/g, client.logoUrl));
+      html = html.replace(
+        /{{#if logo}}([\s\S]*?){{\/if}}/g,
+        (_m: string, inner: string) =>
+          inner.replace(/{{logo}}/g, client.logoUrl || "")
+      );
     } else {
-      html = html.replace(/{{#if logo}}([\s\S]*?){{\/if}}/g, '');
+      html = html.replace(/{{#if logo}}([\s\S]*?){{\/if}}/g, "");
     }
 
     if (invoice.usePpn) {
-      html = html.replace(/{{#if usePpn}}([\s\S]*?){{\/if}}/g, `$1`);
+      html = html.replace(/{{#if usePpn}}([\s\S]*?){{\/if}}/g, "$1");
     } else {
-      html = html.replace(/{{#if usePpn}}([\s\S]*?){{\/if}}/g, '');
+      html = html.replace(/{{#if usePpn}}([\s\S]*?){{\/if}}/g, "");
     }
 
-    if (invoice.status === 'paid') {
-      html = html.replace(/{{#if isPaid}}([\s\S]*?){{\/if}}/g, `$1`);
+    if (invoice.status === "paid") {
+      html = html.replace(/{{#if isPaid}}([\s\S]*?){{\/if}}/g, "$1");
     } else {
-      html = html.replace(/{{#if isPaid}}([\s\S]*?){{\/if}}/g, '');
+      html = html.replace(/{{#if isPaid}}([\s\S]*?){{\/if}}/g, "");
     }
 
-    // Replace variables
+    const contactParts = [client.phone?.trim(), client.email?.trim()].filter(
+      Boolean
+    );
+
     const variables: Record<string, string> = {
+      logo: client.logoUrl || "",
       clientName: client.name || "",
       clientAddress: client.address || "",
       clientPhone: client.phone || "",
       clientEmail: client.email || "",
+      clientContact: contactParts.join("  •  "),
       invoiceNumber: invoice.invoiceNumber || "",
       date: invoice.date || "",
+      dateFormatted: formatDateIndonesian(invoice.date),
       customerName: invoice.customerName || "",
       customerAddress: invoice.customerAddress || "",
-      notes: invoice.notes || "",
+      notes: invoice.notes?.trim() || "",
       subtotal: formatCurrency(invoice.subtotal),
       ppnAmount: formatCurrency(invoice.ppnAmount),
       grandTotal: formatCurrency(invoice.grandTotal),
     };
 
     const resolveCondition = (key: string) => {
-      if (key === 'logo') return !!client.logoUrl;
-      if (key === 'usePpn') return !!invoice.usePpn;
-      if (key === 'isPaid') return invoice.status === 'paid';
+      if (key === "logo") return !!client.logoUrl;
+      if (key === "usePpn") return !!invoice.usePpn;
+      if (key === "isPaid") return invoice.status === "paid";
+      if (key === "noCustomer") return !variables.customerName.trim();
       return !!variables[key]?.toString().trim();
     };
 
-    html = html.replace(/{{#if ([^}]+)}}([\s\S]*?){{\/if}}/g, (_match: string, key: string, content: string) =>
-      resolveCondition(key) ? content : ''
-    );
+    // Run twice to support 1 level of nested {{#if ...}} blocks cleanly
+    for (let pass = 0; pass < 2; pass++) {
+      html = html.replace(
+        /{{#if ([^}]+)}}([\s\S]*?){{\/if}}/g,
+        (_match: string, key: string, content: string) =>
+          resolveCondition(key.trim()) ? content : ""
+      );
+    }
 
-    Object.keys(variables).forEach(key => {
-      const regex = new RegExp(`{{${key}}}`, 'g');
+    Object.keys(variables).forEach((key) => {
+      const regex = new RegExp(`{{${key}}}`, "g");
       html = html.replace(regex, variables[key] || "");
     });
 
@@ -391,9 +629,9 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: finalCssTemplate }} />
-      <div 
-        dangerouslySetInnerHTML={{ __html: compiledHtml }} 
-        className={mode === 'A4_half_page' ? 'print-a4-half' : 'print-thermal'}
+      <div
+        dangerouslySetInnerHTML={{ __html: compiledHtml }}
+        className={mode === "A4_half_page" ? "print-a4-half" : "print-thermal"}
       />
     </>
   );

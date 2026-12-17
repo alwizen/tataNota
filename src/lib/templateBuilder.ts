@@ -1,0 +1,1079 @@
+import type {
+  Client,
+  Invoice,
+  TemplateBlock,
+  TemplateBlockType,
+  VisualTemplateConfig,
+} from "@/types";
+
+export const ACCENT_PRESETS = [
+  { name: "Teal", value: "#0d9488" },
+  { name: "Biru", value: "#0284c7" },
+  { name: "Hitam", value: "#0f172a" },
+  { name: "Emerald", value: "#059669" },
+  { name: "Indigo", value: "#4f46e5" },
+  { name: "Merah", value: "#dc2626" },
+  { name: "Oranye", value: "#d97706" },
+];
+
+export const BLOCK_CATALOG: Record<
+  TemplateBlockType,
+  { label: string; description: string; repeatable?: boolean }
+> = {
+  header: {
+    label: "Kop Usaha",
+    description: "Logo, nama usaha, alamat, kontak & slogan",
+  },
+  title: {
+    label: "Judul Dokumen",
+    description: "Contoh: TAGIHAN, NOTA PENJUALAN, atau KWITANSI",
+  },
+  meta: {
+    label: "Info Nota & Penerima",
+    description: "Nomor tagihan, tanggal, dan nama pelanggan",
+  },
+  items: {
+    label: "Daftar Barang / Jasa",
+    description: "Tabel rincian barang, qty, harga, dan subtotal",
+  },
+  totals: {
+    label: "Ringkasan Total",
+    description: "Subtotal, PPN 11% (jika aktif), dan Total Akhir",
+  },
+  paid_stamp: {
+    label: "Stempel Lunas",
+    description: "Tampil otomatis saat status tagihan Lunas",
+  },
+  notes: {
+    label: "Catatan Tagihan",
+    description: "Menampilkan catatan dari form tagihan",
+  },
+  custom_text: {
+    label: "Teks / Kata Sendiri",
+    description: "Info rekening transfer, garansi, promo, atau pesan bebas",
+    repeatable: true,
+  },
+  signature: {
+    label: "Kolom Tanda Tangan",
+    description: "Area tanda tangan penerima & pengirim",
+  },
+  divider: {
+    label: "Garis Pemisah",
+    description: "Garis pembatas antar bagian nota",
+    repeatable: true,
+  },
+  footer: {
+    label: "Pesan Penutup",
+    description: "Ucapan terima kasih di bagian bawah nota",
+  },
+};
+
+export const FRIENDLY_TOKENS = [
+  { label: "Nama Usaha", token: "{{clientName}}" },
+  { label: "No. Tagihan", token: "{{invoiceNumber}}" },
+  { label: "Tanggal", token: "{{date}}" },
+  { label: "Nama Pelanggan", token: "{{customerName}}" },
+  { label: "Total Akhir", token: "{{grandTotal}}" },
+];
+
+export const SAMPLE_CLIENT: Client = {
+  id: "sample-client",
+  name: "CV Maju Karya Bersama",
+  address: "Jl. Sudirman No. 48, Bandung",
+  phone: "0812-3456-7890",
+  email: "halo@majukarya.id",
+  logoUrl: "/icons/icon-192x192.png",
+};
+
+export const SAMPLE_INVOICE: Invoice = {
+  id: "sample-invoice",
+  clientId: "sample-client",
+  invoiceNumber: "INV-202612-0042",
+  date: "2026-12-17",
+  customerName: "Bpk. Hendra Wijaya",
+  customerAddress: "Jl. Melati Indah No. 12, Jakarta",
+  notes: "Mohon lakukan pembayaran maksimal 7 hari kerja.",
+  usePpn: true,
+  items: [
+    {
+      id: "1",
+      itemName: "JASA DESAIN KEMASAN",
+      qty: 1,
+      price: 450000,
+      discountType: "nominal",
+      discountValue: 0,
+    },
+    {
+      id: "2",
+      itemName: "CETAK STIKER VINYL A3",
+      qty: 5,
+      price: 35000,
+      discountType: "percentage",
+      discountValue: 10,
+    },
+  ],
+  subtotal: 607500,
+  ppnAmount: 66825,
+  grandTotal: 674325,
+  status: "paid",
+};
+
+export function createBlock(type: TemplateBlockType): TemplateBlock {
+  const id = `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  switch (type) {
+    case "header":
+      return {
+        id,
+        type,
+        visible: true,
+        showLogo: true,
+        showAddress: true,
+        showContact: true,
+        tagline: "",
+        align: "left",
+      };
+    case "title":
+      return {
+        id,
+        type,
+        visible: true,
+        heading: "NOTA TAGIHAN",
+        subheading: "",
+        align: "left",
+      };
+    case "meta":
+      return {
+        id,
+        type,
+        visible: true,
+        invoiceNoLabel: "No. Nota",
+        dateLabel: "Tanggal",
+        customerLabel: "Kepada Yth:",
+      };
+    case "items":
+      return {
+        id,
+        type,
+        visible: true,
+        colDesc: "Deskripsi Barang/Jasa",
+        colQty: "Qty",
+        colPrice: "Harga",
+        colTotal: "Total",
+      };
+    case "totals":
+      return {
+        id,
+        type,
+        visible: true,
+        subtotalLabel: "Subtotal",
+        ppnLabel: "PPN (11%)",
+        grandTotalLabel: "Total Akhir",
+      };
+    case "paid_stamp":
+      return {
+        id,
+        type,
+        visible: true,
+        stampText: "LUNAS",
+        stampStyle: "watermark",
+      };
+    case "notes":
+      return {
+        id,
+        type,
+        visible: true,
+        notesLabel: "Catatan:",
+        extraNote: "",
+      };
+    case "custom_text":
+      return {
+        id,
+        type,
+        visible: true,
+        heading: "Info Pembayaran",
+        body: "Transfer ke BCA 123-456-7890 a.n. Nama Usaha Anda.\nKonfirmasi pembayaran via WhatsApp setelah transfer.",
+        align: "left",
+        boxStyle: "tinted",
+      };
+    case "signature":
+      return {
+        id,
+        type,
+        visible: true,
+        leftSignLabel: "Penerima",
+        rightSignLabel: "Hormat Kami",
+        rightSignName: "",
+      };
+    case "divider":
+      return {
+        id,
+        type,
+        visible: true,
+        dividerStyle: "solid",
+      };
+    case "footer":
+      return {
+        id,
+        type,
+        visible: true,
+        body: "Terima kasih atas kepercayaan Anda!",
+        align: "center",
+      };
+  }
+}
+
+export function getPresetConfig(
+  preset: "a4_modern" | "a4_receipt" | "thermal_compact"
+): VisualTemplateConfig {
+  if (preset === "thermal_compact") {
+    return {
+      version: 1,
+      accentColor: "#0f172a",
+      fontFamily: "mono",
+      fontSize: "sm",
+      blocks: [
+        {
+          id: "header-1",
+          type: "header",
+          visible: true,
+          showLogo: true,
+          showAddress: true,
+          showContact: true,
+          tagline: "",
+          align: "center",
+        },
+        {
+          id: "divider-1",
+          type: "divider",
+          visible: true,
+          dividerStyle: "dashed",
+        },
+        {
+          id: "meta-1",
+          type: "meta",
+          visible: true,
+          invoiceNoLabel: "No",
+          dateLabel: "Tgl",
+          customerLabel: "Pelanggan",
+        },
+        {
+          id: "divider-2",
+          type: "divider",
+          visible: true,
+          dividerStyle: "dashed",
+        },
+        {
+          id: "items-1",
+          type: "items",
+          visible: true,
+          colDesc: "Item",
+          colQty: "Qty",
+          colPrice: "Harga",
+          colTotal: "Total",
+        },
+        {
+          id: "divider-3",
+          type: "divider",
+          visible: true,
+          dividerStyle: "dashed",
+        },
+        {
+          id: "totals-1",
+          type: "totals",
+          visible: true,
+          subtotalLabel: "Subtotal",
+          ppnLabel: "PPN (11%)",
+          grandTotalLabel: "Total",
+        },
+        {
+          id: "paid-1",
+          type: "paid_stamp",
+          visible: true,
+          stampText: "*** LUNAS ***",
+          stampStyle: "badge",
+        },
+        {
+          id: "notes-1",
+          type: "notes",
+          visible: true,
+          notesLabel: "Catatan:",
+          extraNote: "",
+        },
+        {
+          id: "footer-1",
+          type: "footer",
+          visible: true,
+          body: "Terima kasih sudah berbelanja!\nBarang yang sudah dibeli tidak dapat ditukar.",
+          align: "center",
+        },
+      ],
+    };
+  }
+
+  if (preset === "a4_receipt") {
+    return {
+      version: 1,
+      accentColor: "#0284c7",
+      fontFamily: "serif",
+      fontSize: "md",
+      blocks: [
+        {
+          id: "header-1",
+          type: "header",
+          visible: true,
+          showLogo: true,
+          showAddress: true,
+          showContact: true,
+          tagline: "Layanan Profesional & Terpercaya",
+          align: "center",
+        },
+        {
+          id: "divider-1",
+          type: "divider",
+          visible: true,
+          dividerStyle: "solid",
+        },
+        {
+          id: "title-1",
+          type: "title",
+          visible: true,
+          heading: "KWITANSI PEMBAYARAN",
+          subheading: "Bukti pembayaran resmi",
+          align: "center",
+        },
+        {
+          id: "meta-1",
+          type: "meta",
+          visible: true,
+          invoiceNoLabel: "No. Kwitansi",
+          dateLabel: "Tanggal",
+          customerLabel: "Diterima Dari:",
+        },
+        {
+          id: "items-1",
+          type: "items",
+          visible: true,
+          colDesc: "Keterangan",
+          colQty: "Jml",
+          colPrice: "Harga",
+          colTotal: "Jumlah",
+        },
+        {
+          id: "totals-1",
+          type: "totals",
+          visible: true,
+          subtotalLabel: "Subtotal",
+          ppnLabel: "PPN (11%)",
+          grandTotalLabel: "Total Diterima",
+        },
+        {
+          id: "paid-1",
+          type: "paid_stamp",
+          visible: true,
+          stampText: "LUNAS",
+          stampStyle: "watermark",
+        },
+        {
+          id: "signature-1",
+          type: "signature",
+          visible: true,
+          leftSignLabel: "Penyetor",
+          rightSignLabel: "Penerima",
+          rightSignName: "",
+        },
+        {
+          id: "footer-1",
+          type: "footer",
+          visible: true,
+          body: "Simpan kwitansi ini sebagai bukti pembayaran yang sah.",
+          align: "center",
+        },
+      ],
+    };
+  }
+
+  // Default: a4_modern
+  return {
+    version: 1,
+    accentColor: "#0d9488",
+    fontFamily: "sans",
+    fontSize: "md",
+    blocks: [
+      {
+        id: "header-1",
+        type: "header",
+        visible: true,
+        showLogo: true,
+        showAddress: true,
+        showContact: true,
+        tagline: "",
+        align: "left",
+      },
+      {
+        id: "divider-1",
+        type: "divider",
+        visible: true,
+        dividerStyle: "solid",
+      },
+      {
+        id: "title-1",
+        type: "title",
+        visible: true,
+        heading: "NOTA TAGIHAN",
+        subheading: "",
+        align: "left",
+      },
+      {
+        id: "meta-1",
+        type: "meta",
+        visible: true,
+        invoiceNoLabel: "No. Tagihan",
+        dateLabel: "Tanggal",
+        customerLabel: "Kepada Yth:",
+      },
+      {
+        id: "items-1",
+        type: "items",
+        visible: true,
+        colDesc: "Deskripsi",
+        colQty: "Qty",
+        colPrice: "Harga",
+        colTotal: "Total",
+      },
+      {
+        id: "totals-1",
+        type: "totals",
+        visible: true,
+        subtotalLabel: "Subtotal",
+        ppnLabel: "PPN (11%)",
+        grandTotalLabel: "Total Akhir",
+      },
+      {
+        id: "paid-1",
+        type: "paid_stamp",
+        visible: true,
+        stampText: "LUNAS",
+        stampStyle: "watermark",
+      },
+      {
+        id: "notes-1",
+        type: "notes",
+        visible: true,
+        notesLabel: "Catatan:",
+        extraNote: "",
+      },
+      {
+        id: "custom-1",
+        type: "custom_text",
+        visible: true,
+        heading: "Info Pembayaran",
+        body: "Silakan lakukan pembayaran melalui rekening yang tertera atau tunai saat serah terima.",
+        align: "left",
+        boxStyle: "tinted",
+      },
+      {
+        id: "footer-1",
+        type: "footer",
+        visible: true,
+        body: "Terima kasih atas kepercayaan Anda!",
+        align: "center",
+      },
+    ],
+  };
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatUserText(text?: string): string {
+  if (!text) return "";
+  return escapeHtml(text).replace(/\n/g, "<br/>");
+}
+
+function sanitizeColor(color?: string): string {
+  if (color && /^#[0-9a-fA-F]{3,8}$/.test(color)) return color;
+  return "#0d9488";
+}
+
+export function compileVisualTemplate(
+  config: VisualTemplateConfig,
+  type: "A4_half_page" | "thermal_58mm"
+): { templateHtml: string; templateCss: string } {
+  const isThermal = type === "thermal_58mm";
+  const accent = sanitizeColor(config.accentColor);
+
+  const fontStack =
+    config.fontFamily === "serif"
+      ? "Georgia, 'Times New Roman', serif"
+      : config.fontFamily === "mono"
+        ? "'Courier New', Courier, monospace"
+        : "Inter, 'Segoe UI', Arial, sans-serif";
+
+  const baseFontPx = isThermal
+    ? config.fontSize === "lg"
+      ? 13
+      : config.fontSize === "sm"
+        ? 11
+        : 12
+    : config.fontSize === "lg"
+      ? 13.5
+      : config.fontSize === "sm"
+        ? 10.5
+        : 11.5;
+
+  const visibleBlocks = config.blocks.filter((b) => b.visible);
+
+  // Separate watermark stamp so it overlays cleanly over container
+  const watermarkBlock = visibleBlocks.find(
+    (b) => b.type === "paid_stamp" && !isThermal && b.stampStyle !== "badge"
+  );
+
+  const renderBlock = (block: TemplateBlock): string => {
+    const alignClass =
+      block.align === "center"
+        ? "vb-center"
+        : block.align === "right"
+          ? "vb-right"
+          : "vb-left";
+
+    switch (block.type) {
+      case "header": {
+        const isCenter = isThermal || block.align === "center";
+        return `
+<div class="vb-header ${isCenter ? "vb-header-center" : "vb-header-row"}">
+  ${
+    block.showLogo !== false
+      ? `{{#if logo}}<img src="{{logo}}" class="vb-logo" alt="Logo" />{{/if}}`
+      : ""
+  }
+  <div class="vb-company">
+    <h1>{{clientName}}</h1>
+    ${block.tagline ? `<p class="vb-tagline">${formatUserText(block.tagline)}</p>` : ""}
+    ${block.showAddress !== false ? `<p class="vb-muted">{{clientAddress}}</p>` : ""}
+    ${
+      block.showContact !== false
+        ? `<p class="vb-muted">{{clientPhone}}{{#if clientEmail}} · {{clientEmail}}{{/if}}</p>`
+        : ""
+    }
+  </div>
+</div>`;
+      }
+
+      case "title":
+        return `
+<div class="vb-title ${alignClass}">
+  <h2>${formatUserText(block.heading || "NOTA TAGIHAN")}</h2>
+  ${block.subheading ? `<p class="vb-subtitle">${formatUserText(block.subheading)}</p>` : ""}
+</div>`;
+
+      case "meta": {
+        const noLabel = escapeHtml(block.invoiceNoLabel || "No. Tagihan");
+        const dateLabel = escapeHtml(block.dateLabel || "Tanggal");
+        const custLabel = escapeHtml(block.customerLabel || "Kepada:");
+        if (isThermal) {
+          return `
+<div class="vb-meta-thermal">
+  <p><strong>${noLabel}:</strong> {{invoiceNumber}}</p>
+  <p><strong>${dateLabel}:</strong> {{date}}</p>
+  {{#if customerName}}<p><strong>${custLabel}:</strong> {{customerName}}</p>{{/if}}
+  {{#if customerAddress}}<p>{{customerAddress}}</p>{{/if}}
+</div>`;
+        }
+        return `
+<div class="vb-meta">
+  <div class="vb-meta-col">
+    <p><span class="vb-meta-label">${noLabel}:</span> <strong>{{invoiceNumber}}</strong></p>
+    <p><span class="vb-meta-label">${dateLabel}:</span> {{date}}</p>
+  </div>
+  {{#if customerName}}
+  <div class="vb-meta-col vb-right">
+    <p class="vb-meta-label">${custLabel}</p>
+    <p><strong>{{customerName}}</strong></p>
+    {{#if customerAddress}}<p class="vb-muted">{{customerAddress}}</p>{{/if}}
+  </div>
+  {{/if}}
+</div>`;
+      }
+
+      case "items": {
+        if (isThermal) {
+          return `
+<table class="vb-items-thermal">
+  <tbody>
+    {{items_html}}
+  </tbody>
+</table>`;
+        }
+        return `
+<table class="vb-items-table">
+  <thead>
+    <tr>
+      <th>${escapeHtml(block.colDesc || "Deskripsi")}</th>
+      <th class="text-center">${escapeHtml(block.colQty || "Qty")}</th>
+      <th class="text-right">${escapeHtml(block.colPrice || "Harga")}</th>
+      <th class="text-right">${escapeHtml(block.colTotal || "Total")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{items_html}}
+  </tbody>
+</table>`;
+      }
+
+      case "totals": {
+        const subLbl = escapeHtml(block.subtotalLabel || "Subtotal");
+        const ppnLbl = escapeHtml(block.ppnLabel || "PPN (11%)");
+        const grandLbl = escapeHtml(block.grandTotalLabel || "Total Akhir");
+        if (isThermal) {
+          return `
+<table class="vb-totals-thermal">
+  <tr>
+    <td>${subLbl}</td>
+    <td class="right">{{subtotal}}</td>
+  </tr>
+  {{#if usePpn}}
+  <tr>
+    <td>${ppnLbl}</td>
+    <td class="right">{{ppnAmount}}</td>
+  </tr>
+  {{/if}}
+  <tr class="vb-grand-row">
+    <td>${grandLbl}</td>
+    <td class="right">{{grandTotal}}</td>
+  </tr>
+</table>`;
+        }
+        return `
+<div class="vb-totals-wrap">
+  <div class="vb-totals-box">
+    <div class="vb-total-row">
+      <span>${subLbl}</span>
+      <span>{{subtotal}}</span>
+    </div>
+    {{#if usePpn}}
+    <div class="vb-total-row">
+      <span>${ppnLbl}</span>
+      <span>{{ppnAmount}}</span>
+    </div>
+    {{/if}}
+    <div class="vb-total-row vb-grand">
+      <span>${grandLbl}</span>
+      <span>{{grandTotal}}</span>
+    </div>
+  </div>
+</div>`;
+      }
+
+      case "paid_stamp": {
+        if (watermarkBlock && block.id === watermarkBlock.id) {
+          return "";
+        }
+        const stampText = escapeHtml(block.stampText || "LUNAS");
+        return `{{#if isPaid}}<div class="vb-stamp-badge">${stampText}</div>{{/if}}`;
+      }
+
+      case "notes": {
+        const notesLbl = escapeHtml(block.notesLabel || "Catatan:");
+        const extra = block.extraNote
+          ? `<p class="vb-extra-note">${formatUserText(block.extraNote)}</p>`
+          : "";
+        return `
+{{#if notes}}
+<div class="vb-notes">
+  <p class="vb-notes-title">${notesLbl}</p>
+  <p class="vb-notes-body">{{notes}}</p>
+  ${extra}
+</div>
+{{/if}}`;
+      }
+
+      case "custom_text": {
+        const styleClass =
+          block.boxStyle === "accent"
+            ? "vb-custom-accent"
+            : block.boxStyle === "tinted"
+              ? "vb-custom-tinted"
+              : "vb-custom-plain";
+        return `
+<div class="vb-custom ${styleClass} ${alignClass}">
+  ${block.heading ? `<p class="vb-custom-heading">${formatUserText(block.heading)}</p>` : ""}
+  ${block.body ? `<p class="vb-custom-body">${formatUserText(block.body)}</p>` : ""}
+</div>`;
+      }
+
+      case "signature": {
+        const leftLbl = escapeHtml(block.leftSignLabel || "Penerima");
+        const rightLbl = escapeHtml(block.rightSignLabel || "Hormat Kami");
+        const rightName = block.rightSignName
+          ? `<p class="vb-sign-name">${escapeHtml(block.rightSignName)}</p>`
+          : `<p class="vb-sign-name">{{clientName}}</p>`;
+        return `
+<div class="vb-signature">
+  <div class="vb-sign-col">
+    <p class="vb-sign-label">${leftLbl}</p>
+    <div class="vb-sign-space"></div>
+    <div class="vb-sign-line"></div>
+  </div>
+  <div class="vb-sign-col">
+    <p class="vb-sign-label">${rightLbl}</p>
+    <div class="vb-sign-space"></div>
+    <div class="vb-sign-line"></div>
+    ${rightName}
+  </div>
+</div>`;
+      }
+
+      case "divider": {
+        const borderStyle =
+          block.dividerStyle === "dashed"
+            ? "dashed"
+            : block.dividerStyle === "dotted"
+              ? "dotted"
+              : "solid";
+        return `<hr class="vb-divider vb-divider-${borderStyle}" />`;
+      }
+
+      case "footer":
+        return `
+<div class="vb-footer ${alignClass}">
+  <p>${formatUserText(block.body || "Terima kasih!")}</p>
+</div>`;
+    }
+  };
+
+  const watermarkHtml = watermarkBlock
+    ? `{{#if isPaid}}<div class="vb-stamp-watermark">${escapeHtml(
+        watermarkBlock.stampText || "LUNAS"
+      )}</div>{{/if}}`
+    : "";
+
+  const blocksHtml = visibleBlocks.map(renderBlock).join("\n");
+
+  const templateHtml = `<div class="vb-root ${
+    isThermal ? "vb-thermal" : "vb-a4"
+  }">
+  ${watermarkHtml}
+  ${blocksHtml}
+</div>`;
+
+  const templateCss = `
+${
+  isThermal
+    ? ""
+    : `@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}`
+}
+.vb-root {
+  position: relative;
+  font-family: ${fontStack};
+  font-size: ${baseFontPx}px;
+  color: ${isThermal ? "#000000" : "#1e293b"};
+  box-sizing: border-box;
+  width: 100%;
+  line-height: ${isThermal ? "1.3" : "1.42"};
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.vb-a4 {
+  padding: 22px 26px;
+}
+@media print {
+  .vb-a4 {
+    padding: 0;
+  }
+}
+.vb-thermal {
+  max-width: 58mm;
+  padding: 4mm;
+}
+.vb-left { text-align: left; }
+.vb-center { text-align: center; }
+.vb-right { text-align: right; }
+.text-right, .right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.text-center { text-align: center; }
+.vb-muted {
+  color: ${isThermal ? "#111111" : "#64748b"};
+  font-size: 0.9em;
+}
+.vb-header {
+  margin-bottom: ${isThermal ? "8px" : "12px"};
+}
+.vb-header-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.vb-header-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+.vb-logo {
+  max-width: ${isThermal ? "34mm" : "68px"};
+  max-height: ${isThermal ? "18mm" : "52px"};
+  object-fit: contain;
+  ${isThermal ? "filter: grayscale(100%);" : ""}
+}
+.vb-company h1 {
+  margin: 0;
+  font-size: ${isThermal ? "1.15em" : "1.42em"};
+  font-weight: 800;
+  color: ${isThermal ? "#000000" : "#0f172a"};
+  line-height: 1.2;
+}
+.vb-company p {
+  margin: 1.5px 0 0 0;
+}
+.vb-tagline {
+  font-size: 0.9em;
+  font-weight: 600;
+  color: ${isThermal ? "#000000" : accent};
+}
+.vb-divider {
+  border: 0;
+  border-top: ${isThermal ? "1px" : "1.5px"} solid ${isThermal ? "#000000" : "#e2e8f0"};
+  margin: ${isThermal ? "7px 0" : "10px 0"};
+}
+.vb-divider-dashed {
+  border-top-style: dashed;
+}
+.vb-divider-dotted {
+  border-top-style: dotted;
+}
+.vb-title {
+  margin: ${isThermal ? "6px 0" : "8px 0 10px 0"};
+}
+.vb-title h2 {
+  margin: 0;
+  font-size: ${isThermal ? "1.1em" : "1.35em"};
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: ${isThermal ? "#000000" : accent};
+}
+.vb-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 0.88em;
+  color: ${isThermal ? "#111111" : "#64748b"};
+}
+.vb-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+.vb-meta-col p {
+  margin: 1.5px 0;
+}
+.vb-meta-label {
+  color: #64748b;
+  font-size: 0.88em;
+}
+.vb-meta-thermal p {
+  margin: 2px 0;
+  font-size: 0.92em;
+}
+.vb-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 12px 0;
+  border: 1px solid #e2e8f0;
+}
+.vb-items-table th {
+  background-color: ${accent};
+  color: #ffffff;
+  font-weight: 700;
+  padding: 7px 9px;
+  text-align: left;
+  font-size: 0.86em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.vb-items-table th.text-right { text-align: right; }
+.vb-items-table th.text-center { text-align: center; }
+.vb-items-table td {
+  padding: 6.5px 9px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+.vb-items-table tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.vb-items-thermal {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 0.95em;
+}
+.vb-items-thermal td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+.vb-totals-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 12px 0;
+}
+.vb-totals-box {
+  width: 245px;
+}
+.vb-total-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.vb-total-row.vb-grand {
+  margin-top: 4px;
+  padding: 8px 10px;
+  background-color: ${accent}12;
+  border-top: 2px solid ${accent};
+  border-radius: 0 0 5px 5px;
+  font-size: 1.15em;
+  font-weight: 800;
+  color: ${accent};
+}
+.vb-totals-thermal {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 10px 0;
+}
+.vb-totals-thermal td {
+  padding: 2px 0;
+}
+.vb-totals-thermal .vb-grand-row td {
+  font-weight: 800;
+  padding-top: 5px;
+  border-top: 1px dashed #000000;
+}
+.vb-stamp-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: rgba(16, 185, 129, 0.15);
+  border: 4px solid rgba(16, 185, 129, 0.18);
+  padding: 4px 20px;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 10;
+  white-space: nowrap;
+}
+.vb-stamp-badge {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 8px 0;
+  padding: ${isThermal ? "4px 6px" : "5px 12px"};
+  border-top: ${isThermal ? "1.5px dashed #000" : `1.5px solid ${accent}`};
+  border-bottom: ${isThermal ? "1.5px dashed #000" : `1.5px solid ${accent}`};
+  color: ${isThermal ? "#000000" : accent};
+}
+.vb-notes {
+  margin: 8px 0;
+  font-size: 0.92em;
+  ${isThermal ? "" : `border-left: 3px solid ${accent}; background-color: #f8fafc; padding: 7px 11px; border-radius: 0 5px 5px 0;`}
+}
+.vb-notes-title {
+  margin: 0 0 2px 0;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: ${isThermal ? "#000000" : "#64748b"};
+}
+.vb-notes-body {
+  margin: 0;
+  white-space: pre-wrap;
+  color: ${isThermal ? "#111111" : "#334155"};
+}
+.vb-extra-note {
+  margin: 4px 0 0 0;
+  color: ${isThermal ? "#111111" : "#475569"};
+}
+.vb-custom {
+  margin: ${isThermal ? "7px 0" : "9px 0"};
+  font-size: 0.92em;
+}
+.vb-custom-tinted {
+  background-color: ${isThermal ? "transparent" : "#f8fafc"};
+  border: 1px ${isThermal ? "dashed #000" : "solid #e2e8f0"};
+  border-radius: ${isThermal ? "0" : "6px"};
+  padding: ${isThermal ? "5px" : "8px 12px"};
+}
+.vb-custom-accent {
+  background-color: ${isThermal ? "transparent" : `${accent}0f`};
+  border-left: ${isThermal ? "2px solid #000" : `3px solid ${accent}`};
+  border-radius: ${isThermal ? "0" : "0 6px 6px 0"};
+  padding: ${isThermal ? "4px 6px" : "8px 12px"};
+}
+.vb-custom-heading {
+  margin: 0 0 2px 0;
+  font-weight: 700;
+  color: ${isThermal ? "#000000" : "#0f172a"};
+}
+.vb-custom-body {
+  margin: 0;
+  color: ${isThermal ? "#111111" : "#334155"};
+}
+.vb-signature {
+  display: flex;
+  justify-content: space-between;
+  gap: ${isThermal ? "10px" : "48px"};
+  margin: ${isThermal ? "14px 0 8px 0" : "18px 0 10px 0"};
+  text-align: center;
+}
+.vb-sign-col {
+  flex: 1;
+  max-width: 175px;
+}
+.vb-sign-label {
+  margin: 0;
+  font-size: 0.88em;
+  color: ${isThermal ? "#000000" : "#475569"};
+}
+.vb-sign-space {
+  height: ${isThermal ? "30px" : "44px"};
+}
+.vb-sign-line {
+  border-top: 1px solid ${isThermal ? "#000000" : "#94a3b8"};
+}
+.vb-sign-name {
+  margin: 3px 0 0 0;
+  font-size: 0.88em;
+  font-weight: 700;
+}
+.vb-footer {
+  margin-top: ${isThermal ? "10px" : "16px"};
+  padding-top: ${isThermal ? "6px" : "8px"};
+  border-top: 1px ${isThermal ? "dashed #000" : "solid #e2e8f0"};
+  font-size: 0.85em;
+  color: ${isThermal ? "#000000" : "#64748b"};
+}
+.vb-footer p {
+  margin: 0;
+}
+.paper-wrapper { width: 100%; display: flex; justify-content: center; }
+.paper { width: 100%; max-width: ${isThermal ? "58mm" : "210mm"}; box-sizing: border-box; }
+.paper img { max-width: 100%; height: auto; }
+`.trim();
+
+  return { templateHtml, templateCss };
+}

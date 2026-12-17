@@ -8,8 +8,8 @@ import {
   Trash2,
   FileText,
   Receipt,
-  Code2,
   Sparkles,
+  Wand2,
 } from "lucide-react";
 import {
   collection,
@@ -87,7 +87,7 @@ export default function LayoutsPage() {
             Template Cetak
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Gunakan template standar atau buat desain HTML/CSS kustom per klien.
+            Gunakan template standar atau susun desain nota sendiri lewat drag &amp; drop — tanpa perlu koding.
           </p>
         </div>
         <button
@@ -119,7 +119,7 @@ export default function LayoutsPage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Standar A4 (Setengah Halaman)
+                  Standar A4
                 </h3>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   210mm
@@ -187,8 +187,9 @@ export default function LayoutsPage() {
               Belum ada template kustom
             </h3>
             <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              Butuh kop khusus, warna merek tertentu, atau susunan nota sendiri?
-              Buat template HTML/CSS kustom lalu pasangkan ke klien Anda.
+              Ingin atur urutan nota, warna merek, info rekening, atau kata-kata
+              sendiri? Buat template visual dengan drag &amp; drop lalu pasangkan
+              ke klien Anda.
             </p>
             <button
               type="button"
@@ -257,10 +258,33 @@ export default function LayoutsPage() {
 
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <Code2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span className="truncate">
-                        Template kustom HTML &amp; CSS
-                      </span>
+                      {layout.visualConfig ? (
+                        <>
+                          <span
+                            className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
+                            style={{
+                              backgroundColor:
+                                layout.visualConfig.accentColor || "#0d9488",
+                            }}
+                          />
+                          <span className="truncate">
+                            Visual Drag &amp; Drop ·{" "}
+                            {
+                              layout.visualConfig.blocks.filter(
+                                (b) => b.visible
+                              ).length
+                            }{" "}
+                            bagian aktif
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Wand2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span className="truncate">
+                            Template kustom siap pakai
+                          </span>
+                        </>
+                      )}
                     </div>
                     <div className="mt-4 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
                       <span>
@@ -274,7 +298,7 @@ export default function LayoutsPage() {
                         onClick={() => openEditModal(layout)}
                         className="font-semibold text-teal-600 hover:underline dark:text-teal-400"
                       >
-                        Buka Editor →
+                        Ubah Desain →
                       </button>
                     </div>
                   </div>
