@@ -21,6 +21,7 @@ import {
   Calculator,
   Bluetooth,
   Check,
+  Heart,
 } from "lucide-react";
 
 const FEATURES = [
@@ -580,18 +581,23 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200/80 bg-white/70 dark:border-slate-800/80 dark:bg-slate-950">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-3">
-            <img
-              src="/logo.svg"
-              alt="TataNota"
-              className="h-7 w-auto object-contain dark:hidden"
+          <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 sm:justify-start">
+            <span>Dibuat dengan</span>
+            <Heart
+              className="h-3.5 w-3.5 fill-pink-500 text-pink-500"
+              aria-label="cinta"
             />
-            <img
-              src="/dark.svg"
-              alt="TataNota"
-              className="hidden h-7 w-auto object-contain dark:block"
-            />
-          </div>
+            <span>di Tegal</span>
+            <span>·</span>
+            <a
+              href="https://solu8i.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-pink-600 transition-colors hover:text-pink-700 hover:underline dark:text-pink-400 dark:hover:text-pink-300"
+            >
+              solu8i.tech
+            </a>
+          </p>
 
           <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <a href="#fitur" className="hover:text-pink-600 dark:hover:text-pink-400">
