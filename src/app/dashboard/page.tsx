@@ -18,7 +18,7 @@ import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, displayName } = useAuth();
   const { clients, clientsMap, invoices, layouts, loading } = useData();
 
   const statsData = useMemo(() => {
@@ -51,7 +51,8 @@ export default function DashboardPage() {
 
   const recentInvoices = useMemo(() => invoices.slice(0, 6), [invoices]);
 
-  const firstName = user?.displayName?.split(" ")[0] || "Pengguna";
+  const firstName =
+    (displayName || user?.displayName)?.split(" ")[0] || "Pengguna";
   const todayLabel = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",

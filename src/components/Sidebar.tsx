@@ -14,9 +14,11 @@ import {
   Download,
   Smartphone,
   ChevronDown,
+  UserPen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { EditProfileModal } from "@/components/EditProfileModal";
 import { useEffect, useRef, useState } from "react";
 
 const navigation = [
@@ -28,10 +30,13 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { signOut, user } = useAuth();
+  const { signOut, user, displayName } = useAuth();
   const { canInstall, promptInstall } = usePwa();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const userName = displayName || user?.displayName || "Pengguna";
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -158,12 +163,12 @@ export function Sidebar() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span>{user?.displayName?.[0] || "U"}</span>
+                <span>{userName[0]?.toUpperCase() || "U"}</span>
               )}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                {user?.displayName || "Pengguna"}
+                {userName}
               </p>
               <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {user?.email}
@@ -171,14 +176,24 @@ export function Sidebar() {
             </div>
             <ThemeToggle />
           </div>
-          <button
-            type="button"
-            onClick={signOut}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Keluar Akun
-          </button>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setEditProfileOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-pink-50 hover:text-pink-700 dark:text-slate-300 dark:hover:bg-pink-500/10 dark:hover:text-pink-300"
+            >
+              <UserPen className="h-4 w-4" aria-hidden="true" />
+              Edit Profil
+            </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Keluar Akun
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -227,7 +242,7 @@ export function Sidebar() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span>{user?.displayName?.[0] || "U"}</span>
+                    <span>{userName[0]?.toUpperCase() || "U"}</span>
                   )}
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
@@ -237,7 +252,7 @@ export function Sidebar() {
                 <div className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900">
                   <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
                     <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {user?.displayName || "Pengguna"}
+                      {userName}
                     </p>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {user?.email}
@@ -245,8 +260,19 @@ export function Sidebar() {
                   </div>
                   <button
                     type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setEditProfileOpen(true);
+                    }}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-pink-50 hover:text-pink-700 dark:text-slate-200 dark:hover:bg-pink-500/10 dark:hover:text-pink-300"
+                  >
+                    <UserPen className="h-4 w-4" />
+                    Edit Profil
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleMobileLogout}
-                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="mt-0.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     <LogOut className="h-4 w-4" />
                     Keluar Akun
@@ -320,6 +346,10 @@ export function Sidebar() {
           })}
         </div>
       </nav>
+      <EditProfileModal
+        isOpen={editProfileOpen}
+        onClose={() => setEditProfileOpen(false)}
+      />
     </>
   );
 }

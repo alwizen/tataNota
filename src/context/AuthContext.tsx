@@ -7,27 +7,33 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
+  updateProfile,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
 interface AuthContextType {
   user: User | null;
+  displayName: string;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  updateDisplayName: (newName: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
+  displayName: "",
   loading: true,
   signInWithGoogle: async () => {},
   signOut: async () => {},
+  updateDisplayName: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(() => Boolean(auth));
 
   useEffect(() => {
@@ -37,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setDisplayName(currentUser?.displayName || "");
       setLoading(false);
     });
 
@@ -67,8 +74,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateDisplayName = async (newName: string) => {
+    const trimmed = newName.trim();
+    if (!auth?.currentUser || !trimmed) return;
+    await updateProfile(auth.currentUser, { displayName: trimmed });
+    setDisplayName(trimmed);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        displayName,
+        loading,
+        signInWithGoogle,
+        signOut,
+        updateDisplayName,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
