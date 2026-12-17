@@ -2,19 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import { db } from "@/lib/firebase";
 import {
   collection,
   addDoc,
   updateDoc,
   doc,
-  getDocs,
-  query,
-  where,
   serverTimestamp,
 } from "firebase/firestore";
 import { X, Loader2, Image as ImageIcon } from "lucide-react";
-import type { Client, LayoutTemplateDoc } from "@/types";
+import type { Client } from "@/types";
 
 interface ClientFormModalProps {
   isOpen: boolean;
@@ -30,8 +28,8 @@ export function ClientFormModal({
   onSuccess,
 }: ClientFormModalProps) {
   const { user } = useAuth();
+  const { layouts } = useData();
   const [loading, setLoading] = useState(false);
-  const [layouts, setLayouts] = useState<LayoutTemplateDoc[]>([]);
   const [logoPreview, setLogoPreview] = useState("");
   const [logoError, setLogoError] = useState(false);
 
@@ -39,25 +37,6 @@ export function ClientFormModal({
     setLogoPreview(clientToEdit?.logoUrl || "");
     setLogoError(false);
   }, [clientToEdit, isOpen]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const loadLayouts = async () => {
-      try {
-        const layoutsQuery = query(
-          collection(db, "layouts"),
-          where("userId", "==", user.uid)
-        );
-        const snapshot = await getDocs(layoutsQuery);
-        setLayouts(snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as LayoutTemplateDoc)));
-      } catch (error) {
-        console.error("Error loading layouts:", error);
-      }
-    };
-
-    loadLayouts();
-  }, [user]);
 
   if (!isOpen) return null;
 

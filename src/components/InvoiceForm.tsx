@@ -1,18 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import { db } from "@/lib/firebase";
 import {
   collection,
   addDoc,
   updateDoc,
   doc,
-  getDocs,
-  query,
-  where,
   serverTimestamp,
 } from "firebase/firestore";
 import {
@@ -25,7 +23,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import type { Client, Invoice, InvoiceItem } from "@/types";
+import type { Invoice, InvoiceItem } from "@/types";
 
 interface InvoiceFormProps {
   initialData?: Invoice;
@@ -40,8 +38,7 @@ export function InvoiceForm({
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
-  const [clientsLoading, setClientsLoading] = useState(true);
-  const [clients, setClients] = useState<Client[]>([]);
+  const { clients, loadingClients: clientsLoading } = useData();
 
   const [clientId, setClientId] = useState(
     initialData?.clientId || defaultClientId || ""
@@ -80,28 +77,6 @@ export function InvoiceForm({
       },
     ]
   );
-
-  useEffect(() => {
-    if (user) {
-      loadClients();
-    }
-  }, [user]);
-
-  const loadClients = async () => {
-    try {
-      setClientsLoading(true);
-      const q = query(
-        collection(db, "clients"),
-        where("userId", "==", user?.uid)
-      );
-      const querySnapshot = await getDocs(q);
-      setClients(querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Client)));
-    } catch (error) {
-      console.error("Error loading clients", error);
-    } finally {
-      setClientsLoading(false);
-    }
-  };
 
   const formatThousands = (value: number | "") => {
     if (value === "" || value === null || typeof value === "undefined") return "";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -16,68 +16,23 @@ import {
 } from "lucide-react";
 import {
   collection,
-  query,
-  where,
-  getDocs,
   deleteDoc,
   doc,
-  orderBy,
   addDoc,
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import { formatCurrency } from "@/lib/utils";
-import type { Client, Invoice } from "@/types";
+import type { Invoice } from "@/types";
 
 type StatusFilter = "all" | "paid" | "draft";
 
 export default function InvoicesPage() {
-  const { user } = useAuth();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [clients, setClients] = useState<Record<string, Client>>({});
+  const { invoices, clientsMap: clients, loadingInvoices: loading } = useData();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const clientsQ = query(
-        collection(db, "clients"),
-        where("userId", "==", user?.uid)
-      );
-      const clientsSnapshot = await getDocs(clientsQ);
-      const clientsMap: Record<string, Client> = {};
-      clientsSnapshot.docs.forEach((d) => {
-        clientsMap[d.id] = { id: d.id, ...d.data() } as Client;
-      });
-      setClients(clientsMap);
-
-      const q = query(
-        collection(db, "invoices"),
-        where("userId", "==", user?.uid),
-        orderBy("createdAt", "desc")
-      );
-      const querySnapshot = await getDocs(q);
-      const invoicesData = querySnapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      } as Invoice));
-      setInvoices(invoicesData);
-    } catch (error) {
-      console.error("Error loading invoices", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const counts = useMemo(() => {
     let paid = 0;
@@ -122,7 +77,6 @@ export default function InvoicesPage() {
     ) {
       try {
         await deleteDoc(doc(db, "invoices", id));
-        setInvoices((prev) => prev.filter((inv) => inv.id !== id));
       } catch (error) {
         console.error("Error deleting invoice", error);
       }
@@ -141,7 +95,6 @@ export default function InvoicesPage() {
           status: "draft" as const,
         };
         await addDoc(collection(db, "invoices"), dupData);
-        loadData();
       } catch (error) {
         console.error("Error duplicating invoice", error);
       }
@@ -156,11 +109,6 @@ export default function InvoicesPage() {
         status: newStatus,
         updatedAt: serverTimestamp(),
       });
-      setInvoices((prev) =>
-        prev.map((inv) =>
-          inv.id === invoice.id ? { ...inv, status: newStatus } : inv
-        )
-      );
     } catch (error) {
       console.error("Error updating status", error);
     }

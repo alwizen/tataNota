@@ -1,46 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { useData } from "@/context/DataContext";
 import { InvoiceForm } from "@/components/InvoiceForm";
 import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import Link from "next/link";
-import type { Invoice } from "@/types";
 
 export default function EditInvoicePage() {
   const params = useParams();
-  const { user } = useAuth();
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const { invoices, loadingInvoices } = useData();
+
+  const invoiceId = params.id as string;
+  const invoice = useMemo(
+    () => invoices.find((inv) => inv.id === invoiceId) || null,
+    [invoices, invoiceId]
+  );
 
   useEffect(() => {
-    if (user && params.id) {
-      loadInvoice();
+    if (!loadingInvoices && invoiceId && !invoice) {
+      alert("Tagihan tidak ditemukan atau akses ditolak.");
+      router.replace("/dashboard/invoices");
     }
-  }, [user, params.id]);
+  }, [loadingInvoices, invoiceId, invoice, router]);
 
-  const loadInvoice = async () => {
-    try {
-      const docRef = doc(db, "invoices", params.id as string);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists() && docSnap.data().userId === user?.uid) {
-        setInvoice({ id: docSnap.id, ...docSnap.data() } as Invoice);
-      } else {
-        alert("Tagihan tidak ditemukan atau akses ditolak.");
-        router.push("/dashboard/invoices");
-      }
-    } catch (error) {
-      console.error("Error loading invoice", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
+  if (loadingInvoices && !invoice) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-pink-600" />

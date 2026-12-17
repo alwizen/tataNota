@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { useData } from "@/context/DataContext";
 import {
   ArrowLeft,
   Printer,
@@ -38,25 +36,31 @@ import {
   supportsWebBluetooth,
 } from "@/lib/thermalPrint";
 import PrinterMenu from "@/components/PrinterMenu";
-import type {
-  Client,
-  Invoice,
-  LayoutTemplateDoc,
-  PrinterDevice,
-} from "@/types";
+import type { PrinterDevice } from "@/types";
 
 export default function InvoicePrintPreview() {
   const params = useParams();
-  const { user } = useAuth();
   const router = useRouter();
+  const { invoices, clientsMap, layoutsMap, loading: dataLoading } = useData();
 
-  const [loading, setLoading] = useState(true);
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [client, setClient] = useState<Client | null>(null);
-  const [layout, setLayout] = useState<LayoutTemplateDoc | null>(null);
-  const [printConfig, setPrintConfig] = useState<
-    "A4_half_page" | "thermal_58mm"
-  >("A4_half_page");
+  const invoiceId = params.id as string;
+  const invoice = useMemo(
+    () => invoices.find((inv) => inv.id === invoiceId) || null,
+    [invoices, invoiceId]
+  );
+  const client = invoice ? clientsMap[invoice.clientId] || null : null;
+  const layout = client?.defaultLayoutId
+    ? layoutsMap[client.defaultLayoutId] || null
+    : null;
+
+  const [overrideConfig, setOverrideConfig] = useState<
+    "A4_half_page" | "thermal_58mm" | null
+  >(null);
+  const printConfig: "A4_half_page" | "thermal_58mm" =
+    overrideConfig ?? layout?.type ?? "A4_half_page";
+  const setPrintConfig = (mode: "A4_half_page" | "thermal_58mm") =>
+    setOverrideConfig(mode);
+
   const [selectedPrinter, setSelectedPrinter] = useState<PrinterDevice | null>(
     null
   );
@@ -75,51 +79,13 @@ export default function InvoicePrintPreview() {
   });
 
   useEffect(() => {
-    if (user && params.id) {
-      loadData();
+    if (!dataLoading && invoiceId && !invoice) {
+      alert("Tagihan tidak ditemukan atau akses ditolak.");
+      router.replace("/dashboard/invoices");
     }
-  }, [user, params.id]);
+  }, [dataLoading, invoiceId, invoice, router]);
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-
-      const invRef = doc(db, "invoices", params.id as string);
-      const invSnap = await getDoc(invRef);
-      if (!invSnap.exists() || invSnap.data().userId !== user?.uid) {
-        alert("Tagihan tidak ditemukan atau akses ditolak.");
-        router.push("/dashboard/invoices");
-        return;
-      }
-      const invData = { id: invSnap.id, ...invSnap.data() } as Invoice;
-      setInvoice(invData);
-
-      const cliRef = doc(db, "clients", invData.clientId);
-      const cliSnap = await getDoc(cliRef);
-      let cliData: Client | null = null;
-      if (cliSnap.exists()) {
-        cliData = { id: cliSnap.id, ...cliSnap.data() } as Client;
-        setClient(cliData);
-      }
-
-      if (cliData?.defaultLayoutId) {
-        const layRef = doc(db, "layouts", cliData.defaultLayoutId);
-        const laySnap = await getDoc(layRef);
-        if (laySnap.exists()) {
-          const lData = {
-            id: laySnap.id,
-            ...laySnap.data(),
-          } as LayoutTemplateDoc;
-          setLayout(lData);
-          setPrintConfig(lData.type || "A4_half_page");
-        }
-      }
-    } catch (error) {
-      console.error("Error loading preview data", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loading = dataLoading && !invoice;
 
   const showToast = (msg: string) => {
     setStatusMessage(msg);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Plus,
   LayoutTemplate,
@@ -15,9 +15,6 @@ import {
 } from "lucide-react";
 import {
   collection,
-  query,
-  where,
-  getDocs,
   deleteDoc,
   addDoc,
   doc,
@@ -25,6 +22,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import {
   LayoutFormModal,
   type InitialTemplateDraft,
@@ -37,8 +35,7 @@ import type { LayoutTemplateDoc } from "@/types";
 
 export default function LayoutsPage() {
   const { user } = useAuth();
-  const [layouts, setLayouts] = useState<LayoutTemplateDoc[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { layouts, loadingLayouts: loading } = useData();
   const [duplicatingKey, setDuplicatingKey] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [layoutToEdit, setLayoutToEdit] = useState<LayoutTemplateDoc | null>(
@@ -47,40 +44,10 @@ export default function LayoutsPage() {
   const [initialTemplate, setInitialTemplate] =
     useState<InitialTemplateDraft | null>(null);
 
-  useEffect(() => {
-    if (user) {
-      loadLayouts();
-    }
-  }, [user]);
-
-  const loadLayouts = async () => {
-    try {
-      setLoading(true);
-      const q = query(
-        collection(db, "layouts"),
-        where("userId", "==", user?.uid)
-      );
-      const querySnapshot = await getDocs(q);
-      const layoutsData = querySnapshot.docs.map(
-        (d) =>
-          ({
-            id: d.id,
-            ...d.data(),
-          }) as LayoutTemplateDoc
-      );
-      setLayouts(layoutsData);
-    } catch (error) {
-      console.error("Error loading layouts", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleDelete = async (id: string, name: string) => {
     if (confirm(`Yakin ingin menghapus template "${name}"?`)) {
       try {
         await deleteDoc(doc(db, "layouts", id));
-        setLayouts((prev) => prev.filter((l) => l.id !== id));
       } catch (error) {
         console.error("Error deleting layout", error);
       }
@@ -139,7 +106,6 @@ export default function LayoutsPage() {
         userId: user.uid,
         createdAt: serverTimestamp(),
       });
-      await loadLayouts();
     } catch (error) {
       console.error("Error duplicating system template", error);
       alert("Gagal menduplikasi template bawaan.");
@@ -162,7 +128,6 @@ export default function LayoutsPage() {
         userId: user.uid,
         createdAt: serverTimestamp(),
       });
-      await loadLayouts();
     } catch (error) {
       console.error("Error duplicating custom template", error);
       alert("Gagal menduplikasi template.");
@@ -475,7 +440,7 @@ export default function LayoutsPage() {
         onClose={() => setIsModalOpen(false)}
         layoutToEdit={layoutToEdit}
         initialTemplate={initialTemplate}
-        onSuccess={loadLayouts}
+        onSuccess={() => {}}
       />
     </div>
   );

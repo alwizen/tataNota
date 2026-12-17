@@ -4,7 +4,7 @@ import {
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
-  persistentMultipleTabManager,
+  persistentSingleTabManager,
   type Firestore,
 } from "firebase/firestore";
 
@@ -19,24 +19,22 @@ const firebaseConfig = {
 
 const hasFirebaseConfig = Boolean(firebaseConfig.apiKey);
 
-const app: FirebaseApp | null =
-  hasFirebaseConfig
-    ? !getApps().length
-      ? initializeApp(firebaseConfig)
-      : getApp()
-    : null;
+const app: FirebaseApp | null = hasFirebaseConfig
+  ? !getApps().length
+    ? initializeApp(firebaseConfig)
+    : getApp()
+  : null;
 
-export const auth: Auth = (
-  app ? getAuth(app) : null
-) as unknown as Auth;
+export const auth: Auth = (app ? getAuth(app) : null) as unknown as Auth;
 
 let dbInstance: Firestore | null = null;
 if (app) {
   if (typeof window !== "undefined") {
     try {
       dbInstance = initializeFirestore(app, {
+        experimentalAutoDetectLongPolling: true,
         localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
+          tabManager: persistentSingleTabManager({ forceOwnership: true }),
         }),
       });
     } catch {

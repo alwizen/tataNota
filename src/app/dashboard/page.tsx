@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import {
   Users,
   FileText,
@@ -12,104 +13,43 @@ import {
   CheckCircle2,
   Clock,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useMemo } from "react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
-import type { Invoice } from "@/types";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { clients, clientsMap, invoices, layouts, loading } = useData();
 
-  const [statsData, setStatsData] = useState({
-    clients: 0,
-    invoices: 0,
-    paidCount: 0,
-    draftCount: 0,
-    layouts: 0,
-    totalRevenue: 0,
-    paidRevenue: 0,
-  });
-  const [recentInvoices, setRecentInvoices] = useState<Invoice[]>([]);
-  const [clientsMap, setClientsMap] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  const statsData = useMemo(() => {
+    let totalRevenue = 0;
+    let paidRevenue = 0;
+    let paidCount = 0;
+    let draftCount = 0;
 
-  useEffect(() => {
-    if (user) {
-      loadDashboardData();
-    }
-  }, [user]);
+    invoices.forEach((inv) => {
+      const amount = Number(inv.grandTotal || 0);
+      totalRevenue += amount;
+      if (inv.status === "paid") {
+        paidCount += 1;
+        paidRevenue += amount;
+      } else {
+        draftCount += 1;
+      }
+    });
 
-  const loadDashboardData = async () => {
-    try {
-      setLoading(true);
+    return {
+      clients: clients.length,
+      invoices: invoices.length,
+      paidCount,
+      draftCount,
+      layouts: layouts.length,
+      totalRevenue,
+      paidRevenue,
+    };
+  }, [clients.length, invoices, layouts.length]);
 
-      const clientsQ = query(
-        collection(db, "clients"),
-        where("userId", "==", user?.uid)
-      );
-      const clientsSnap = await getDocs(clientsQ);
-      const clientsCount = clientsSnap.docs.length;
-
-      const cMap: Record<string, string> = {};
-      clientsSnap.docs.forEach((doc) => {
-        cMap[doc.id] = doc.data().name;
-      });
-      setClientsMap(cMap);
-
-      const invoicesQ = query(
-        collection(db, "invoices"),
-        where("userId", "==", user?.uid),
-        orderBy("createdAt", "desc")
-      );
-      const invoicesSnap = await getDocs(invoicesQ);
-      const invoicesCount = invoicesSnap.docs.length;
-
-      let totalRevenue = 0;
-      let paidRevenue = 0;
-      let paidCount = 0;
-      let draftCount = 0;
-
-      invoicesSnap.docs.forEach((doc) => {
-        const d = doc.data();
-        const amount = Number(d.grandTotal || 0);
-        totalRevenue += amount;
-        if (d.status === "paid") {
-          paidCount += 1;
-          paidRevenue += amount;
-        } else {
-          draftCount += 1;
-        }
-      });
-
-      const recent = invoicesSnap.docs
-        .slice(0, 6)
-        .map((doc) => ({ id: doc.id, ...doc.data() } as Invoice));
-      setRecentInvoices(recent);
-
-      const layoutsQ = query(
-        collection(db, "layouts"),
-        where("userId", "==", user?.uid)
-      );
-      const layoutsSnap = await getDocs(layoutsQ);
-      const layoutsCount = layoutsSnap.docs.length;
-
-      setStatsData({
-        clients: clientsCount,
-        invoices: invoicesCount,
-        paidCount,
-        draftCount,
-        layouts: layoutsCount,
-        totalRevenue,
-        paidRevenue,
-      });
-    } catch (error) {
-      console.error("Error loading dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const recentInvoices = useMemo(() => invoices.slice(0, 6), [invoices]);
 
   const firstName = user?.displayName?.split(" ")[0] || "Pengguna";
   const todayLabel = new Intl.DateTimeFormat("id-ID", {
@@ -313,7 +253,7 @@ export default function DashboardPage() {
                         </span>
                       </div>
                       <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                        {clientsMap[invoice.clientId] || "Klien Tidak Diketahui"}
+                        {clientsMap[invoice.clientId]?.name || "Klien Tidak Diketahui"}
                         {invoice.date ? ` · ${invoice.date}` : ""}
                       </p>
                     </div>
@@ -370,7 +310,7 @@ export default function DashboardPage() {
                         </td>
                         <td className="whitespace-nowrap px-6 py-4">
                           <div className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                            {clientsMap[invoice.clientId] ||
+                            {clientsMap[invoice.clientId]?.name ||
                               "Klien Tidak Diketahui"}
                           </div>
                           {invoice.customerName && (

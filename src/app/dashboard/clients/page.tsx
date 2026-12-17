@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -15,59 +15,17 @@ import {
   X,
   LayoutTemplate,
 } from "lucide-react";
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  deleteDoc,
-  doc,
-} from "firebase/firestore";
+import { deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useAuth } from "@/context/AuthContext";
+import { useData } from "@/context/DataContext";
 import { ClientFormModal } from "@/components/ClientFormModal";
 import type { Client } from "@/types";
 
 export default function ClientsPage() {
-  const { user } = useAuth();
-  const [clients, setClients] = useState<Client[]>([]);
-  const [layoutsMap, setLayoutsMap] = useState<Record<string, string>>({});
+  const { clients, layoutsMap, loadingClients: loading } = useData();
   const [searchQuery, setSearchQuery] = useState("");
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
-
-  useEffect(() => {
-    if (user) {
-      loadClients();
-    }
-  }, [user]);
-
-  const loadClients = async () => {
-    try {
-      setLoading(true);
-      const [clientsSnap, layoutsSnap] = await Promise.all([
-        getDocs(query(collection(db, "clients"), where("userId", "==", user?.uid))),
-        getDocs(query(collection(db, "layouts"), where("userId", "==", user?.uid))),
-      ]);
-
-      const clientsData = clientsSnap.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      } as Client));
-      setClients(clientsData);
-
-      const lMap: Record<string, string> = {};
-      layoutsSnap.docs.forEach((d) => {
-        lMap[d.id] = d.data().name;
-      });
-      setLayoutsMap(lMap);
-    } catch (error) {
-      console.error("Error loading clients", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredClients = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -86,7 +44,6 @@ export default function ClientsPage() {
     if (confirm(`Yakin ingin menghapus klien "${name}"?`)) {
       try {
         await deleteDoc(doc(db, "clients", id));
-        setClients((prev) => prev.filter((c) => c.id !== id));
       } catch (error) {
         console.error("Error deleting client", error);
       }
@@ -212,7 +169,7 @@ export default function ClientsPage() {
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80 md:hidden">
               {filteredClients.map((client) => {
                 const templateLabel = client.defaultLayoutId
-                  ? layoutsMap[client.defaultLayoutId] || "Template Kustom"
+                  ? layoutsMap[client.defaultLayoutId]?.name || "Template Kustom"
                   : "Default Sistem";
 
                 return (
@@ -315,7 +272,7 @@ export default function ClientsPage() {
                 <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900">
                   {filteredClients.map((client) => {
                     const templateLabel = client.defaultLayoutId
-                      ? layoutsMap[client.defaultLayoutId] || "Template Kustom"
+                      ? layoutsMap[client.defaultLayoutId]?.name || "Template Kustom"
                       : "Default Sistem";
 
                     return (
@@ -408,7 +365,7 @@ export default function ClientsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         clientToEdit={clientToEdit}
-        onSuccess={loadClients}
+        onSuccess={() => {}}
       />
     </div>
   );
