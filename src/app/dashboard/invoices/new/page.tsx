@@ -1,28 +1,48 @@
 "use client";
 
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { InvoiceForm } from "@/components/InvoiceForm";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
+
+function NewInvoiceContent() {
+  const searchParams = useSearchParams();
+  const defaultClientId = searchParams.get("clientId") || undefined;
+
+  return <InvoiceForm defaultClientId={defaultClientId} />;
+}
 
 export default function NewInvoicePage() {
   return (
-    <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
-      <div className="flex items-center gap-4 mb-8">
-        <Link 
+    <div className="mx-auto flex w-full max-w-5xl flex-col space-y-6">
+      <div className="flex items-center gap-3.5">
+        <Link
           href="/dashboard/invoices"
-          className="p-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          aria-label="Kembali ke daftar tagihan"
         >
-          <ArrowLeft className="w-6 h-6" />
+          <ArrowLeft className="h-5 w-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Create New Invoice</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Fill out the details to generate a new invoice
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+            Buat Tagihan Baru
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            Lengkapi rincian pengirim, penerima, dan daftar barang atau jasa.
           </p>
         </div>
       </div>
-      
-      <InvoiceForm />
+
+      <Suspense
+        fallback={
+          <div className="flex h-48 items-center justify-center">
+            <Loader2 className="h-7 w-7 animate-spin text-teal-600" />
+          </div>
+        }
+      >
+        <NewInvoiceContent />
+      </Suspense>
     </div>
   );
 }

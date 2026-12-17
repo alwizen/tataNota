@@ -1,18 +1,41 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Plus, Search, MoreVertical, Edit2, Trash2, Printer, Users } from "lucide-react";
-import { collection, query, where, getDocs, deleteDoc, doc } from "firebase/firestore";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import {
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  Users,
+  Phone,
+  Mail,
+  MapPin,
+  FilePlus2,
+  X,
+  LayoutTemplate,
+} from "lucide-react";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  deleteDoc,
+  doc,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { ClientFormModal } from "@/components/ClientFormModal";
+import type { Client } from "@/types";
 
 export default function ClientsPage() {
   const { user } = useAuth();
-  const [clients, setClients] = useState<any[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [layoutsMap, setLayoutsMap] = useState<Record<string, string>>({});
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [clientToEdit, setClientToEdit] = useState<any | null>(null);
+  const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -23,10 +46,22 @@ export default function ClientsPage() {
   const loadClients = async () => {
     try {
       setLoading(true);
-      const q = query(collection(db, "clients"), where("userId", "==", user?.uid));
-      const querySnapshot = await getDocs(q);
-      const clientsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const [clientsSnap, layoutsSnap] = await Promise.all([
+        getDocs(query(collection(db, "clients"), where("userId", "==", user?.uid))),
+        getDocs(query(collection(db, "layouts"), where("userId", "==", user?.uid))),
+      ]);
+
+      const clientsData = clientsSnap.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      } as Client));
       setClients(clientsData);
+
+      const lMap: Record<string, string> = {};
+      layoutsSnap.docs.forEach((d) => {
+        lMap[d.id] = d.data().name;
+      });
+      setLayoutsMap(lMap);
     } catch (error) {
       console.error("Error loading clients", error);
     } finally {
@@ -34,11 +69,24 @@ export default function ClientsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this client?")) {
+  const filteredClients = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter((c) => {
+      return (
+        c.name?.toLowerCase().includes(q) ||
+        c.address?.toLowerCase().includes(q) ||
+        c.phone?.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q)
+      );
+    });
+  }, [clients, searchQuery]);
+
+  const handleDelete = async (id: string, name: string) => {
+    if (confirm(`Yakin ingin menghapus klien "${name}"?`)) {
       try {
         await deleteDoc(doc(db, "clients", id));
-        setClients(clients.filter(c => c.id !== id));
+        setClients((prev) => prev.filter((c) => c.id !== id));
       } catch (error) {
         console.error("Error deleting client", error);
       }
@@ -50,117 +98,312 @@ export default function ClientsPage() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (client: any) => {
+  const openEditModal = (client: Client) => {
     setClientToEdit(client);
     setIsModalOpen(true);
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-8">
+    <div className="flex flex-col space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Klien</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Kelola direktori klien Anda
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Direktori Klien
+            </h1>
+            {!loading && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+                {clients.length}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Kelola profil bisnis/pengirim, logo, dan template cetak default.
           </p>
         </div>
-        <button 
+
+        <button
+          type="button"
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-500/30"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 active:scale-[0.98]"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="h-4 w-4 stroke-[2.5]" />
           Tambah Klien
         </button>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex-1 overflow-hidden flex flex-col">
-        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
-          <div className="relative w-full max-w-sm">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-gray-400" />
-            </div>
+      {/* Main Card */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800/80 dark:bg-slate-900">
+        {/* Search Toolbar */}
+        <div className="border-b border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800/80 dark:bg-slate-900/60">
+          <div className="relative w-full max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              className="block w-full pl-10 pr-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg leading-5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
-              placeholder="Cari nama klien..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="block w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              placeholder="Cari nama, telepon, email, atau alamat..."
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700"
+                aria-label="Hapus pencarian"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
-        
-        <div className="overflow-x-auto flex-1">
-          {loading ? (
-            <div className="flex justify-center items-center h-64 text-gray-500 dark:text-gray-400">Memuat klien...</div>
-          ) : clients.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 text-center px-4">
-              <div className="bg-gray-50 dark:bg-gray-900/40 p-4 rounded-full mb-4">
-                <Users className="h-8 w-8 text-gray-400" />
+
+        {/* Content */}
+        {loading ? (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-4 px-5 py-4">
+                <div className="h-11 w-11 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-40 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-3 w-56 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                </div>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Belum ada klien</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-                Mulai dengan membuat klien baru. Anda dapat menambahkan detail dan logo mereka untuk digunakan dalam pembuatan tagihan.
-              </p>
+            ))}
+          </div>
+        ) : clients.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+              <Users className="h-7 w-7" />
             </div>
-          ) : (
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-800/80">
-                <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Info Klien
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Kontak
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Template Default
-                  </th>
-                  <th scope="col" className="relative px-6 py-3 text-right">
-                    <span className="sr-only">Aksi</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {clients.map((client) => (
-                  <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10">
-                          {client.logoUrl ? (
-                            <img className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-gray-600" src={client.logoUrl} alt="" />
-                          ) : (
-                            <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold">
-                              {client.name.charAt(0)}
-                            </div>
-                          )}
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              Belum ada klien
+            </h3>
+            <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+              Tambahkan profil klien beserta alamat, kontak, dan logo mereka
+              untuk mempermudah pembuatan tagihan.
+            </p>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-110"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Klien Pertama
+            </button>
+          </div>
+        ) : filteredClients.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              Tidak ditemukan klien untuk &ldquo;{searchQuery}&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="mt-2 text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400"
+            >
+              Reset pencarian
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card List */}
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80 md:hidden">
+              {filteredClients.map((client) => {
+                const templateLabel = client.defaultLayoutId
+                  ? layoutsMap[client.defaultLayoutId] || "Template Kustom"
+                  : "Default Sistem";
+
+                return (
+                  <div key={client.id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      {client.logoUrl ? (
+                        <img
+                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                          src={client.logoUrl}
+                          alt={client.name}
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500/15 to-sky-500/15 text-base font-bold text-teal-700 ring-1 ring-teal-500/20 dark:text-teal-300">
+                          {client.name?.charAt(0)?.toUpperCase() || "K"}
                         </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{client.name}</div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400 max-w-[200px] truncate">{client.address}</div>
-                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          {client.name}
+                        </h3>
+                        <p className="mt-0.5 flex items-start gap-1 text-xs text-slate-500 dark:text-slate-400">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span className="line-clamp-2">{client.address}</span>
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-gray-200">{client.phone}</div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">{client.email || "-"}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300">
-                        {client.defaultLayoutId ? "Template Kustom" : "Default Sistem"}
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                      {client.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3.5 w-3.5 text-slate-400" />
+                          {client.phone}
+                        </span>
+                      )}
+                      {client.email && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <Mail className="h-3.5 w-3.5 text-slate-400" />
+                          {client.email}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <LayoutTemplate className="h-3 w-3" />
+                        {templateLabel}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-3 text-gray-400 dark:text-gray-500">
-                        <button onClick={() => openEditModal(client)} className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"><Edit2 className="w-4 h-4" /></button>
-                        <button onClick={() => handleDelete(client.id)} className="hover:text-red-600 dark:hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
+
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={`/dashboard/invoices/new?clientId=${client.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                        >
+                          <FilePlus2 className="h-3.5 w-3.5" />
+                          Tagihan
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(client)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-teal-600 dark:hover:bg-slate-800"
+                          aria-label="Edit klien"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(client.id, client.name)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                          aria-label="Hapus klien"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
-                    </td>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800/80">
+                <thead className="bg-slate-50/70 dark:bg-slate-800/40">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Info Klien
+                    </th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Kontak
+                    </th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Template Default
+                    </th>
+                    <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Aksi
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900">
+                  {filteredClients.map((client) => {
+                    const templateLabel = client.defaultLayoutId
+                      ? layoutsMap[client.defaultLayoutId] || "Template Kustom"
+                      : "Default Sistem";
+
+                    return (
+                      <tr
+                        key={client.id}
+                        className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3.5">
+                            {client.logoUrl ? (
+                              <img
+                                className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                                src={client.logoUrl}
+                                alt={client.name}
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500/15 to-sky-500/15 text-sm font-bold text-teal-700 ring-1 ring-teal-500/20 dark:text-teal-300">
+                                {client.name?.charAt(0)?.toUpperCase() || "K"}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {client.name}
+                              </div>
+                              <div className="max-w-xs truncate text-xs text-slate-500 dark:text-slate-400">
+                                {client.address}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-6 py-4">
+                          <div className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                            {client.phone}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            {client.email || "—"}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-6 py-4">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                              client.defaultLayoutId
+                                ? "bg-teal-50 text-teal-700 ring-1 ring-teal-500/20 dark:bg-teal-500/15 dark:text-teal-300"
+                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                            }`}
+                          >
+                            <LayoutTemplate className="h-3.5 w-3.5" />
+                            {templateLabel}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Link
+                              href={`/dashboard/invoices/new?clientId=${client.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-500/10"
+                              title="Buat tagihan untuk klien ini"
+                            >
+                              <FilePlus2 className="h-3.5 w-3.5" />
+                              Buat Tagihan
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(client)}
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+                              title="Edit klien"
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(client.id, client.name)}
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                              title="Hapus klien"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
-      
+
       <ClientFormModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

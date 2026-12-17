@@ -1,19 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { usePwa } from "@/components/PwaProvider";
 import {
   LayoutDashboard,
   Users,
   FileText,
   LayoutTemplate,
   LogOut,
-  Settings,
-  Moon,
-  Sun,
+  Plus,
+  Download,
+  Smartphone,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const navigation = [
   { name: "Beranda", href: "/dashboard", icon: LayoutDashboard },
@@ -25,66 +29,87 @@ const navigation = [
 export function Sidebar() {
   const pathname = usePathname();
   const { signOut, user } = useAuth();
-  const [mounted, setMounted] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const { canInstall, promptInstall } = usePwa();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-    const savedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    setTheme(savedTheme);
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      const confirmed = window.confirm("Yakin ingin keluar dari akun?");
-      if (!confirmed) {
-        return;
-      }
+  const handleMobileLogout = () => {
+    setProfileMenuOpen(false);
+    if (window.confirm("Yakin ingin keluar dari akun TataNota?")) {
+      signOut();
     }
-
-    setIsMenuOpen(false);
-    signOut();
   };
 
-  const handleToggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    document.documentElement.classList.toggle("dark", nextTheme === "dark");
-    setIsMenuOpen(false);
-  };
+  const isRouteActive = (href: string) =>
+    href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
   return (
     <>
-      <div className="hidden h-screen w-64 flex-col border-r border-gray-200 bg-white transition-colors dark:border-gray-800 dark:bg-gray-900 md:flex">
-        <div className="flex h-16 shrink-0 items-center gap-2 border-b border-gray-100 px-4 dark:border-gray-800">
-          <img src="/logo.svg" alt="TataNota" className="h-80 w-80 object-contain" />
+      {/* Desktop Sidebar */}
+      <aside className="hidden h-screen w-[264px] shrink-0 flex-col border-r border-slate-200/80 bg-white dark:border-slate-800/80 dark:bg-slate-900 md:flex print:hidden">
+        {/* Brand Header */}
+        <div className="flex h-16 shrink-0 items-center border-b border-slate-100 px-5 dark:border-slate-800/80">
+          <Link href="/dashboard" className="flex items-center gap-2.5 focus:outline-none">
+            <img
+              src="/logo.svg"
+              alt="TataNota"
+              className="h-9 w-auto object-contain dark:hidden"
+            />
+            <img
+              src="/dark.svg"
+              alt="TataNota"
+              className="hidden h-9 w-auto object-contain dark:block"
+            />
+          </Link>
         </div>
-        <div className="flex flex-1 flex-col overflow-y-auto pb-4 pt-5">
-          <nav className="mt-2 flex-1 space-y-1 px-3">
+
+        {/* Quick CTA + Navigation */}
+        <div className="flex flex-1 flex-col overflow-y-auto px-3.5 py-5 custom-scrollbar">
+          <Link
+            href="/dashboard/invoices/new"
+            className="mb-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            Buat Tagihan
+          </Link>
+
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Menu Utama
+          </p>
+          <nav className="flex-1 space-y-1">
             {navigation.map((item) => {
-              const isActive =
-                item.href === "/dashboard"
-                  ? pathname === "/dashboard"
-                  : pathname.startsWith(item.href);
+              const active = isRouteActive(item.href);
 
               return (
                 <Link
                   key={item.name}
                   href={item.href}
                   className={cn(
-                    isActive
-                      ? "bg-blue-50 font-semibold text-blue-700 dark:bg-blue-900/20 dark:text-blue-400"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100",
-                    "group flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all"
+                    "group relative flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                    active
+                      ? "bg-teal-50/90 text-teal-700 font-semibold dark:bg-teal-500/10 dark:text-teal-300"
+                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
                   )}
                 >
+                  {active && (
+                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-teal-500 to-sky-500" />
+                  )}
                   <item.icon
                     className={cn(
-                      isActive
-                        ? "text-blue-600 dark:text-blue-400"
-                        : "text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300",
-                      "mr-3 h-5 w-5 flex-shrink-0"
+                      "mr-3 h-[18px] w-[18px] shrink-0 transition-colors",
+                      active
+                        ? "text-teal-600 dark:text-teal-400"
+                        : "text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300"
                     )}
                     aria-hidden="true"
                   />
@@ -93,89 +118,208 @@ export function Sidebar() {
               );
             })}
           </nav>
+
+          {/* Install PWA Banner inside sidebar */}
+          {canInstall && (
+            <div className="mt-4 rounded-2xl border border-teal-200/70 bg-gradient-to-br from-teal-50/90 to-sky-50/90 p-3.5 dark:border-teal-500/20 dark:from-teal-950/50 dark:to-sky-950/40">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs">
+                  <Smartphone className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Pasang Aplikasi
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+                    Akses lebih cepat & tetap siap saat offline.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={promptInstall}
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-slate-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Pasang Sekarang
+              </button>
+            </div>
+          )}
         </div>
-        <div className="border-t border-gray-200 p-4">
-          <div className="mb-4 flex items-center gap-3 px-2">
-            <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-blue-100 font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-200">
+
+        {/* User Footer */}
+        <div className="border-t border-slate-100 p-3.5 dark:border-slate-800/80">
+          <div className="mb-2.5 flex items-center gap-2.5 rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-sm font-bold text-white ring-2 ring-white dark:ring-slate-900">
               {user?.photoURL ? (
-                <img src={user.photoURL} alt="Profil" className="h-full w-full object-cover" />
+                <img
+                  src={user.photoURL}
+                  alt="Profil"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <span>{user?.displayName?.[0] || "U"}</span>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+              <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                 {user?.displayName || "Pengguna"}
               </p>
-              <p className="truncate text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {user?.email}
+              </p>
             </div>
             <ThemeToggle />
           </div>
           <button
+            type="button"
             onClick={signOut}
-            className="flex w-full items-center rounded-xl px-3 py-2 text-sm font-medium text-gray-600 transition-all hover:bg-red-50 hover:text-red-700 dark:text-gray-400 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
           >
-            <LogOut className="mr-3 h-5 w-5" aria-hidden="true" />
-            Keluar
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Keluar Akun
           </button>
         </div>
-      </div>
+      </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-gray-800 dark:bg-gray-900/95 md:hidden">
-        <nav className="flex items-center justify-around gap-1 px-2 py-2">
-          {navigation.map((item) => {
-            const isActive =
-              item.href === "/dashboard"
-                ? pathname === "/dashboard"
-                : pathname.startsWith(item.href);
+      {/* Mobile Sticky Top Header */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl pt-safe dark:border-slate-800/80 dark:bg-slate-900/85 md:hidden print:hidden">
+        <div className="flex h-14 items-center justify-between px-4">
+          <Link href="/dashboard" className="flex items-center">
+            <img
+              src="/logo.svg"
+              alt="TataNota"
+              className="h-7 w-auto object-contain dark:hidden"
+            />
+            <img
+              src="/dark.svg"
+              alt="TataNota"
+              className="hidden h-7 w-auto object-contain dark:block"
+            />
+          </Link>
 
+          <div className="flex items-center gap-2">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={promptInstall}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-500/20 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Pasang
+              </button>
+            )}
+
+            <ThemeToggle className="h-8 w-8 rounded-lg" />
+
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50 p-0.5 pr-2 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                aria-label="Menu akun"
+              >
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-xs font-bold text-white">
+                  {user?.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt="Profil"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>{user?.displayName?.[0] || "U"}</span>
+                  )}
+                </div>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {user?.displayName || "Pengguna"}
+                    </p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      {user?.email}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleMobileLogout}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Keluar Akun
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Native-Style Bottom Tab Bar */}
+      <nav
+        aria-label="Navigasi utama"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 backdrop-blur-xl pb-safe dark:border-slate-800/80 dark:bg-slate-900/90 md:hidden print:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 items-center px-2 pt-1.5">
+          {navigation.slice(0, 2).map((item) => {
+            const active = isRouteActive(item.href);
             return (
               <Link
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  isActive
-                    ? "bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100",
-                  "flex flex-1 flex-col items-center justify-center rounded-xl px-2 py-2 text-[10px] font-semibold transition-all"
+                  "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
+                  active
+                    ? "text-teal-600 dark:text-teal-400"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 )}
               >
-                <item.icon className="mb-1 h-5 w-5" aria-hidden="true" />
-                <span className="leading-none">{item.name}</span>
+                <item.icon
+                  className={cn("h-5 w-5", active && "stroke-[2.25]")}
+                  aria-hidden="true"
+                />
+                <span>{item.name}</span>
               </Link>
             );
           })}
-        </nav>
-      </div>
 
-      <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:hidden">
-        {isMenuOpen && mounted ? (
-          <div className="flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur dark:border-gray-700 dark:bg-gray-800/95">
-            <button
-              onClick={handleToggleTheme}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-all hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+          {/* Center Primary Create Button */}
+          <div className="flex justify-center">
+            <Link
+              href="/dashboard/invoices/new"
+              aria-label="Buat Tagihan Baru"
+              className="-mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-white shadow-lg shadow-teal-600/30 ring-4 ring-white transition-transform active:scale-95 dark:ring-slate-900"
             >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              {theme === "dark" ? "Mode terang" : "Mode gelap"}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-all hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30"
-            >
-              <LogOut className="h-4 w-4" />
-              Keluar
-            </button>
+              <Plus className="h-6 w-6 stroke-[2.5]" />
+            </Link>
           </div>
-        ) : null}
 
-        <button
-          onClick={() => setIsMenuOpen((prev) => !prev)}
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-lg transition-all hover:-translate-y-0.5 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-          aria-label="Open settings"
-        >
-          <Settings className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
+          {navigation.slice(2).map((item) => {
+            const active = isRouteActive(item.href);
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
+                  active
+                    ? "text-teal-600 dark:text-teal-400"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                )}
+              >
+                <item.icon
+                  className={cn("h-5 w-5", active && "stroke-[2.25]")}
+                  aria-hidden="true"
+                />
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

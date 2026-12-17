@@ -6,13 +6,14 @@ import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { InvoiceForm } from "@/components/InvoiceForm";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import Link from "next/link";
+import type { Invoice } from "@/types";
 
 export default function EditInvoicePage() {
   const params = useParams();
   const { user } = useAuth();
-  const [invoice, setInvoice] = useState<any>(null);
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -27,9 +28,9 @@ export default function EditInvoicePage() {
       const docRef = doc(db, "invoices", params.id as string);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists() && docSnap.data().userId === user?.uid) {
-        setInvoice({ id: docSnap.id, ...docSnap.data() });
+        setInvoice({ id: docSnap.id, ...docSnap.data() } as Invoice);
       } else {
-        alert("Invoice not found or access denied.");
+        alert("Tagihan tidak ditemukan atau akses ditolak.");
         router.push("/dashboard/invoices");
       }
     } catch (error) {
@@ -41,29 +42,44 @@ export default function EditInvoicePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
-      <div className="flex items-center gap-4 mb-8">
-        <Link 
-          href="/dashboard/invoices"
-          className="p-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Edit Invoice</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {invoice?.invoiceNumber}
-          </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <Link
+            href="/dashboard/invoices"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            aria-label="Kembali ke daftar tagihan"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Edit Tagihan
+            </h1>
+            <p className="mt-0.5 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400 sm:text-sm">
+              {invoice?.invoiceNumber}
+            </p>
+          </div>
         </div>
+
+        {invoice?.id && (
+          <Link
+            href={`/dashboard/invoices/${invoice.id}`}
+            className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Printer className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            Pratinjau Cetak
+          </Link>
+        )}
       </div>
-      
+
       {invoice && <InvoiceForm initialData={invoice} />}
     </div>
   );

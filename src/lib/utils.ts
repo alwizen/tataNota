@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { Client, Invoice, InvoiceItem } from "@/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,8 +14,11 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
-export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
-  const padRight = (s: string, w: number) => (s.length >= w ? s.slice(0, w) : s + ' '.repeat(w - s.length));
+export function formatInvoiceToTxt(
+  invoice: Invoice | null,
+  client: Client | null,
+  lineWidth = 40
+) {
   const padLeft = (s: string, w: number) => (s.length >= w ? s.slice(0, w) : ' '.repeat(w - s.length) + s);
 
   const wrapText = (text: string, w: number) => {
@@ -47,7 +51,7 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
     try {
       // Remove non-breaking spaces and normalize spacing so alignment works
       return formatCurrency(num).replace(/\u00A0/g, '').replace(/\s+/g, ' ').replace(/Rp\s?/, 'Rp');
-    } catch (e) {
+    } catch {
       return String(num);
     }
   };
@@ -73,22 +77,22 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
   const reserveRight = 16;
   const nameW = Math.max(10, lineWidth - reserveRight);
 
-  const computeItemTotal = (it: any) => {
-    const sub = (it.qty || 0) * (it.price || 0);
+  const computeItemTotal = (it: InvoiceItem) => {
+    const sub = (it.qty || 0) * Number(it.price || 0);
     const disc = it.discountType === 'percentage'
       ? sub * ((it.discountValue || 0) / 100)
       : (it.discountValue || 0);
     return Math.max(0, sub - disc);
   };
 
-  (invoice.items || []).forEach((it: any) => {
+  (invoice?.items || []).forEach((it: InvoiceItem) => {
     const name = (it.itemName || it.name || '').replace(/\s+/g, ' ').trim() || '-';
     const wrapped = wrapText(name, nameW);
     // push wrapped name lines
     wrapped.forEach((l) => lines.push(l));
 
     const qty = String(it.qty || '');
-    const price = formatNoSpace(it.price || 0);
+    const price = formatNoSpace(Number(it.price || 0));
     const total = formatNoSpace(computeItemTotal(it));
     const summary = `${qty} x ${price} = ${total}`;
     // Place summary right-aligned across the full line width so alignment matches preview
@@ -97,16 +101,16 @@ export function formatInvoiceToTxt(invoice: any, client: any, lineWidth = 40) {
   });
 
   lines.push('-'.repeat(lineWidth));
-  if (typeof invoice.subtotal !== 'undefined') {
+  if (typeof invoice?.subtotal !== 'undefined') {
     lines.push(padLeft(`Subtotal: ${formatNoSpace(invoice.subtotal || 0)}`, lineWidth));
   }
-  if (invoice.usePpn) {
+  if (invoice?.usePpn) {
     lines.push(padLeft(`PPN (11%): ${formatNoSpace(invoice.ppnAmount || 0)}`, lineWidth));
   }
-  lines.push(padLeft(`Total: ${formatNoSpace(invoice.grandTotal || invoice.total || 0)}`, lineWidth));
+  lines.push(padLeft(`Total: ${formatNoSpace(invoice?.grandTotal || invoice?.total || 0)}`, lineWidth));
 
   lines.push('');
-  if (invoice.notes) {
+  if (invoice?.notes) {
     lines.push('Catatan:');
     const noteLines = wrapText(invoice.notes, lineWidth);
     noteLines.forEach((n) => lines.push(n));

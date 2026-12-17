@@ -1,47 +1,82 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, doc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
-import { Plus, Trash2, Loader2, FileText, Calculator } from "lucide-react";
+import {
+  collection,
+  addDoc,
+  updateDoc,
+  doc,
+  getDocs,
+  query,
+  where,
+  serverTimestamp,
+} from "firebase/firestore";
+import {
+  Plus,
+  Trash2,
+  Loader2,
+  FileText,
+  Calculator,
+  StickyNote,
+  AlertCircle,
+} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-
-interface InvoiceItem {
-  id: string;
-  itemName: string;
-  qty: number;
-  price: number | "";
-  discountType: "percentage" | "nominal";
-  discountValue: number;
-}
+import type { Client, Invoice, InvoiceItem } from "@/types";
 
 interface InvoiceFormProps {
-  initialData?: any;
+  initialData?: Invoice;
+  defaultClientId?: string;
 }
 
-export function InvoiceForm({ initialData }: InvoiceFormProps) {
+export function InvoiceForm({
+  initialData,
+  defaultClientId,
+}: InvoiceFormProps) {
   const { user } = useAuth();
   const router = useRouter();
-  
+
   const [loading, setLoading] = useState(false);
-  const [clients, setClients] = useState<any[]>([]);
-  
-  // Form State
-  const [clientId, setClientId] = useState(initialData?.clientId || "");
-  const [invoiceNumber, setInvoiceNumber] = useState(
-    initialData?.invoiceNumber || `INV-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(Math.random() * 10000)}`
+  const [clientsLoading, setClientsLoading] = useState(true);
+  const [clients, setClients] = useState<Client[]>([]);
+
+  const [clientId, setClientId] = useState(
+    initialData?.clientId || defaultClientId || ""
   );
-  const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
-  const [customerName, setCustomerName] = useState(initialData?.customerName || "");
-  const [customerAddress, setCustomerAddress] = useState(initialData?.customerAddress || "");
+  const [invoiceNumber, setInvoiceNumber] = useState(
+    initialData?.invoiceNumber ||
+      `INV-${new Date().getFullYear()}${String(
+        new Date().getMonth() + 1
+      ).padStart(2, "0")}-${String(Math.floor(Math.random() * 10000)).padStart(
+        4,
+        "0"
+      )}`
+  );
+  const [date, setDate] = useState(
+    initialData?.date || new Date().toISOString().split("T")[0]
+  );
+  const [customerName, setCustomerName] = useState(
+    initialData?.customerName || ""
+  );
+  const [customerAddress, setCustomerAddress] = useState(
+    initialData?.customerAddress || ""
+  );
   const [notes, setNotes] = useState(initialData?.notes || "");
   const [usePpn, setUsePpn] = useState(initialData?.usePpn || false);
-  
+
   const [items, setItems] = useState<InvoiceItem[]>(
     initialData?.items || [
-      { id: Date.now().toString(), itemName: "", qty: 1, price: "", discountType: "nominal", discountValue: 0 }
+      {
+        id: Date.now().toString(),
+        itemName: "",
+        qty: 1,
+        price: "",
+        discountType: "nominal",
+        discountValue: 0,
+      },
     ]
   );
 
@@ -53,68 +88,86 @@ export function InvoiceForm({ initialData }: InvoiceFormProps) {
 
   const loadClients = async () => {
     try {
-      const q = query(collection(db, "clients"), where("userId", "==", user?.uid));
+      setClientsLoading(true);
+      const q = query(
+        collection(db, "clients"),
+        where("userId", "==", user?.uid)
+      );
       const querySnapshot = await getDocs(q);
-      setClients(querySnapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+      setClients(querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Client)));
     } catch (error) {
       console.error("Error loading clients", error);
+    } finally {
+      setClientsLoading(false);
     }
   };
 
-  // Calculations
-  const calcItemSubtotal = (qty: number, price: number | "") => qty * Number(price || 0);
+  const calcItemSubtotal = (qty: number, price: number | "") =>
+    qty * Number(price || 0);
   const calcItemTotal = (item: InvoiceItem) => {
     const sub = calcItemSubtotal(item.qty, item.price);
-    const disc = item.discountType === 'percentage' 
-      ? sub * (item.discountValue / 100) 
-      : item.discountValue;
+    const disc =
+      item.discountType === "percentage"
+        ? sub * (item.discountValue / 100)
+        : item.discountValue;
     return Math.max(0, sub - disc);
   };
 
   const subtotal = items.reduce((acc, item) => acc + calcItemTotal(item), 0);
-  const ppnAmount = usePpn ? subtotal * 0.11 : 0; // Assuming 11% PPN for Indonesia
+  const ppnAmount = usePpn ? subtotal * 0.11 : 0;
   const grandTotal = subtotal + ppnAmount;
 
   const handleAddItem = () => {
-    setItems([...items, { 
-      id: Date.now().toString(), 
-      itemName: "", 
-      qty: 1, 
-      price: "", 
-      discountType: "nominal", 
-      discountValue: 0 
-    }]);
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${prev.length}`,
+        itemName: "",
+        qty: 1,
+        price: "",
+        discountType: "nominal",
+        discountValue: 0,
+      },
+    ]);
   };
 
   const handleRemoveItem = (id: string) => {
     if (items.length > 1) {
-      setItems(items.filter(item => item.id !== id));
+      setItems((prev) => prev.filter((item) => item.id !== id));
     }
   };
 
-  const handleItemChange = (id: string, field: keyof InvoiceItem, value: any) => {
-    const transformedValue = field === 'itemName' && typeof value === 'string'
-      ? value.toUpperCase()
-      : value;
+  const handleItemChange = <K extends keyof InvoiceItem>(
+    id: string,
+    field: K,
+    value: InvoiceItem[K]
+  ) => {
+    const transformedValue =
+      field === "itemName" && typeof value === "string"
+        ? (value.toUpperCase() as InvoiceItem[K])
+        : value;
 
-    setItems(items.map(item => item.id === id ? { ...item, [field]: transformedValue } : item));
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, [field]: transformedValue } : item
+      )
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !clientId) {
-      alert("Please select a client.");
+      alert("Silakan pilih klien (pengirim) terlebih dahulu.");
       return;
     }
-    
-    // Quick validation
-    if (items.some(i => !i.itemName.trim())) {
-      alert("All items must have a name.");
+
+    if (items.some((i) => !i.itemName.trim())) {
+      alert("Semua baris barang/jasa wajib memiliki deskripsi.");
       return;
     }
 
     setLoading(true);
-    
+
     const invoiceData = {
       userId: user.uid,
       clientId,
@@ -128,7 +181,7 @@ export function InvoiceForm({ initialData }: InvoiceFormProps) {
       subtotal,
       ppnAmount,
       grandTotal,
-      status: initialData?.status || 'draft',
+      status: initialData?.status || "draft",
     };
 
     try {
@@ -143,105 +196,394 @@ export function InvoiceForm({ initialData }: InvoiceFormProps) {
           createdAt: serverTimestamp(),
         });
       }
-      
-      router.push('/dashboard/invoices');
+
+      router.push("/dashboard/invoices");
       router.refresh();
     } catch (error) {
       console.error("Error saving invoice", error);
-      alert("Failed to save invoice");
+      alert("Gagal menyimpan tagihan. Silakan coba lagi.");
     } finally {
       setLoading(false);
     }
   };
 
+  const inputClass =
+    "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-8 pb-10">
-      {/* Header Info */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col gap-6">
-        <div className="flex items-center gap-3 border-b border-gray-100 dark:border-gray-700 pb-4">
-          <div className="bg-blue-100 dark:bg-blue-900/50 p-2 rounded-lg"><FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" /></div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Detail Tagihan</h2>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pilih Klien (Pengirim) *</label>
-            <select required value={clientId} onChange={(e) => setClientId(e.target.value)} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm transition-colors">
-              <option value="" disabled>-- Pilih Klien --</option>
-              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+    <form onSubmit={handleSubmit} className="space-y-6 pb-8">
+      {/* Section 1: Invoice & Recipient Info */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
+        <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+            <FileText className="h-4 w-4" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nomor Tagihan *</label>
-            <input required type="text" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm transition-colors" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal *</label>
-            <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm transition-colors" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Informasi Tagihan
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Identitas pengirim, nomor nota, dan penerima tagihan
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-50 dark:border-gray-700">
+        {!clientsLoading && clients.length === 0 && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>
+                Anda belum memiliki data klien. Tambahkan minimal satu klien
+                sebelum membuat tagihan.
+              </span>
+            </div>
+            <Link
+              href="/dashboard/clients"
+              className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+            >
+              Ke Menu Klien
+            </Link>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Pelanggan (Penerima)</label>
-            <input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm transition-colors" placeholder="Misal: Rina atau - " />
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Pilih Klien (Pengirim) *
+            </label>
+            <select
+              required
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="" disabled>
+                -- Pilih Klien --
+              </option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Nomor Tagihan *
+            </label>
+            <input
+              required
+              type="text"
+              value={invoiceNumber}
+              onChange={(e) => setInvoiceNumber(e.target.value)}
+              className={`${inputClass} font-mono`}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Tanggal *
+            </label>
+            <input
+              required
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 dark:border-slate-800/80 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Nama Pelanggan (Penerima)
+            </label>
+            <input
+              type="text"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Contoh: Ibu Rina / Toko Jaya"
+              className={inputClass}
+            />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Pelanggan (Opsional)</label>
-            <textarea value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} rows={2} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm transition-colors" placeholder="Alamat penagihan..." />
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Alamat Pelanggan (Opsional)
+            </label>
+            <textarea
+              value={customerAddress}
+              onChange={(e) => setCustomerAddress(e.target.value)}
+              rows={2}
+              placeholder="Alamat penagihan atau pengiriman..."
+              className={inputClass}
+            />
           </div>
         </div>
       </div>
 
-      {/* Items List */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col gap-4">
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-4">
+      {/* Section 2: Line Items */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
           <div className="flex items-center gap-3">
-            <div className="bg-emerald-100 dark:bg-emerald-900/50 p-2 rounded-lg"><Calculator className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /></div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Daftar Barang/Jasa</h2>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
+              <Calculator className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Daftar Barang / Jasa
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {items.length} baris item terdaftar
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={handleAddItem} className="flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-lg transition-colors">
-            <Plus className="w-4 h-4" /> Tambah Baris
+
+          <button
+            type="button"
+            onClick={handleAddItem}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 ring-1 ring-teal-500/20 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Baris
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[700px]">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-700">
-                <th className="py-3 px-2 text-sm font-semibold text-gray-700 dark:text-gray-300 w-1/3">Deskripsi Barang</th>
-                <th className="py-3 px-2 text-sm font-semibold text-gray-700 dark:text-gray-300 w-24">Qty</th>
-                <th className="py-3 px-2 text-sm font-semibold text-gray-700 dark:text-gray-300 w-32">Harga</th>
-                <th className="py-3 px-2 text-sm font-semibold text-gray-700 dark:text-gray-300 w-40">Diskon</th>
-                <th className="py-3 px-2 text-sm font-semibold text-gray-700 dark:text-gray-300 text-right">Total</th>
-                <th className="py-3 px-2 w-12"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 dark:divide-gray-700/50">
-              {items.map((item, index) => (
-                <tr key={item.id} className="group transition-colors">
-                  <td className="py-3 px-2">
-                    <input type="text" required value={item.itemName} onChange={(e) => handleItemChange(item.id, 'itemName', e.target.value)} placeholder="Nama barang" className="w-full border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm py-2 px-3 border bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 transition-colors" />
-                  </td>
-                  <td className="py-3 px-2">
-                    <input type="number" required min="1" value={item.qty} onChange={(e) => handleItemChange(item.id, 'qty', Number(e.target.value))} className="w-full border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm py-2 px-3 border bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors" />
-                  </td>
-                  <td className="py-3 px-2">
-                    <input type="number" required min="0" value={item.price} onChange={(e) => handleItemChange(item.id, 'price', e.target.value === "" ? "" : Number(e.target.value))} className="w-full border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm py-2 px-3 border bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors" />
-                  </td>
-                  <td className="py-3 px-2 flex gap-1 items-center">
-                    <select value={item.discountType} onChange={(e) => handleItemChange(item.id, 'discountType', e.target.value)} className="border-gray-300 dark:border-gray-600 rounded-l-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm py-2 px-2 border bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white max-w-[65px] transition-colors">
+        {/* Mobile Stacked Item Cards */}
+        <div className="space-y-4 md:hidden">
+          {items.map((item, idx) => (
+            <div
+              key={item.id}
+              className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-800/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Item #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveItem(item.id)}
+                  disabled={items.length === 1}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-500/10"
+                  aria-label="Hapus item"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Deskripsi Barang *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={item.itemName}
+                  onChange={(e) =>
+                    handleItemChange(item.id, "itemName", e.target.value)
+                  }
+                  placeholder="NAMA BARANG / JASA"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Qty *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={item.qty}
+                    onChange={(e) =>
+                      handleItemChange(item.id, "qty", Number(e.target.value))
+                    }
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Harga Satuan *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={item.price}
+                    onChange={(e) =>
+                      handleItemChange(
+                        item.id,
+                        "price",
+                        e.target.value === "" ? "" : Number(e.target.value)
+                      )
+                    }
+                    placeholder="0"
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-end justify-between gap-3 pt-1">
+                <div className="flex-1">
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Diskon
+                  </label>
+                  <div className="flex">
+                    <select
+                      value={item.discountType}
+                      onChange={(e) =>
+                        handleItemChange(
+                          item.id,
+                          "discountType",
+                          e.target.value as InvoiceItem["discountType"]
+                        )
+                      }
+                      className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
                       <option value="nominal">Rp</option>
                       <option value="percentage">%</option>
                     </select>
-                    <input type="number" min="0" value={item.discountValue} onChange={(e) => handleItemChange(item.id, 'discountValue', Number(e.target.value))} className="w-full border-gray-300 dark:border-gray-600 rounded-r-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm py-2 px-2 border -ml-px bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors" />
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.discountValue}
+                      onChange={(e) =>
+                        handleItemChange(
+                          item.id,
+                          "discountValue",
+                          Number(e.target.value)
+                        )
+                      }
+                      className="block w-full rounded-r-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                    Subtotal
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 tabular-nums dark:text-white">
+                    {formatCurrency(calcItemTotal(item))}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-slate-200/80 dark:border-slate-800">
+                <th className="px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Deskripsi Barang
+                </th>
+                <th className="w-24 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Qty
+                </th>
+                <th className="w-36 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Harga
+                </th>
+                <th className="w-44 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Diskon
+                </th>
+                <th className="w-36 px-2 pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Total
+                </th>
+                <th className="w-10 px-2 pb-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+              {items.map((item) => (
+                <tr key={item.id} className="group">
+                  <td className="px-2 py-3">
+                    <input
+                      type="text"
+                      required
+                      value={item.itemName}
+                      onChange={(e) =>
+                        handleItemChange(item.id, "itemName", e.target.value)
+                      }
+                      placeholder="NAMA BARANG / JASA"
+                      className={inputClass}
+                    />
                   </td>
-                  <td className="py-3 px-2 text-right font-medium text-gray-900 dark:text-white text-sm">
+                  <td className="px-2 py-3">
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={item.qty}
+                      onChange={(e) =>
+                        handleItemChange(item.id, "qty", Number(e.target.value))
+                      }
+                      className={`${inputClass} tabular-nums`}
+                    />
+                  </td>
+                  <td className="px-2 py-3">
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      value={item.price}
+                      onChange={(e) =>
+                        handleItemChange(
+                          item.id,
+                          "price",
+                          e.target.value === "" ? "" : Number(e.target.value)
+                        )
+                      }
+                      placeholder="0"
+                      className={`${inputClass} tabular-nums`}
+                    />
+                  </td>
+                  <td className="px-2 py-3">
+                    <div className="flex">
+                      <select
+                        value={item.discountType}
+                        onChange={(e) =>
+                          handleItemChange(
+                            item.id,
+                            "discountType",
+                            e.target.value as InvoiceItem["discountType"]
+                          )
+                        }
+                        className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-2.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <option value="nominal">Rp</option>
+                        <option value="percentage">%</option>
+                      </select>
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.discountValue}
+                        onChange={(e) =>
+                          handleItemChange(
+                            item.id,
+                            "discountValue",
+                            Number(e.target.value)
+                          )
+                        }
+                        className="block w-full rounded-r-xl border border-slate-200 bg-white px-2.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      />
+                    </div>
+                  </td>
+                  <td className="px-2 py-3 text-right text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
                     {formatCurrency(calcItemTotal(item))}
                   </td>
-                  <td className="py-3 px-2 text-right">
-                    <button type="button" onClick={() => handleRemoveItem(item.id)} disabled={items.length === 1} className="text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30 transition-colors p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-900/30">
-                      <Trash2 className="w-4 h-4" />
+                  <td className="px-2 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(item.id)}
+                      disabled={items.length === 1}
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                      aria-label="Hapus baris"
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </td>
                 </tr>
@@ -251,43 +593,87 @@ export function InvoiceForm({ initialData }: InvoiceFormProps) {
         </div>
       </div>
 
-      {/* Footer Totals */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Catatan / Syarat Ketentuan</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} className="block w-full border border-gray-300 dark:border-gray-600 rounded-xl py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm transition-colors" placeholder="Akan dicetak di tagihan..."></textarea>
+      {/* Section 3: Notes & Totals */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
+          <div className="mb-3 flex items-center gap-2">
+            <StickyNote className="h-4 w-4 text-slate-400" />
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Catatan / Syarat Pembayaran
+            </label>
+          </div>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={4}
+            className={inputClass}
+            placeholder="Nomor rekening, info jatuh tempo, atau ucapan terima kasih..."
+          />
         </div>
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col justify-center">
-          <div className="space-y-3 font-medium text-sm">
-            <div className="flex justify-between text-gray-600 dark:text-gray-400">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
+          <div className="space-y-3.5 text-sm">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span>Subtotal</span>
-              <span>{formatCurrency(subtotal)}</span>
+              <span className="font-semibold text-slate-900 tabular-nums dark:text-white">
+                {formatCurrency(subtotal)}
+              </span>
             </div>
-            
-            <div className="flex justify-between items-center py-2 border-y border-gray-100 dark:border-gray-700">
-              <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={usePpn} onChange={(e) => setUsePpn(e.target.checked)} className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 h-4 w-4 bg-white dark:bg-gray-700" />
-                Termasuk PPN (11%)
+
+            <div className="flex items-center justify-between border-y border-slate-100 py-3 dark:border-slate-800/80">
+              <label className="flex cursor-pointer items-center gap-3 select-none">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={usePpn}
+                  onClick={() => setUsePpn((v: boolean) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 ${
+                    usePpn ? "bg-teal-600" : "bg-slate-200 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                      usePpn ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+                <span className="font-medium text-slate-700 dark:text-slate-200">
+                  PPN (11%)
+                </span>
               </label>
-              <span className="text-gray-600 dark:text-gray-400">{formatCurrency(ppnAmount)}</span>
+              <span className="font-medium text-slate-600 tabular-nums dark:text-slate-300">
+                {formatCurrency(ppnAmount)}
+              </span>
             </div>
-            
-            <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white pt-2">
-              <span>Total Akhir</span>
-              <span className="text-blue-600 dark:text-blue-400">{formatCurrency(grandTotal)}</span>
+
+            <div className="flex items-baseline justify-between pt-1">
+              <span className="text-base font-bold text-slate-900 dark:text-white">
+                Total Akhir
+              </span>
+              <span className="text-2xl font-bold tracking-tight text-teal-600 tabular-nums dark:text-teal-400">
+                {formatCurrency(grandTotal)}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex justify-end gap-4 mt-6">
-        <button type="button" onClick={() => router.back()} className="px-6 py-2.5 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-xl text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+      {/* Form Actions */}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
           Batal
         </button>
-        <button type="submit" disabled={loading} className="inline-flex justify-center items-center px-8 py-2.5 border border-transparent text-sm font-medium rounded-xl shadow-sm shadow-blue-500/30 text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 disabled:opacity-50 transition-all font-semibold">
-          {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-          {initialData ? "Perbarui Tagihan" : "Buat Tagihan"}
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-8 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 disabled:opacity-50"
+        >
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {initialData ? "Perbarui Tagihan" : "Simpan Tagihan"}
         </button>
       </div>
     </form>

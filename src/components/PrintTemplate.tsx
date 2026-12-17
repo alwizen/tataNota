@@ -2,11 +2,12 @@
 
 import React, { useMemo } from "react";
 import { formatCurrency } from "@/lib/utils";
+import type { Client, Invoice, InvoiceItem, LayoutTemplateDoc } from "@/types";
 
 interface PrintTemplateProps {
-  invoice: any;
-  client: any;
-  layout: any;
+  invoice: Invoice | null;
+  client: Client | null;
+  layout: LayoutTemplateDoc | null;
   mode: "A4_half_page" | "thermal_58mm";
 }
 
@@ -294,8 +295,8 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
     let html = finalHtmlTemplate;
 
     // Helper to calculate total for single item
-    const calcItemTotal = (item: any) => {
-      const sub = item.qty * item.price;
+    const calcItemTotal = (item: InvoiceItem) => {
+      const sub = item.qty * Number(item.price || 0);
       const disc = item.discountType === 'percentage' 
         ? sub * (item.discountValue / 100) 
         : item.discountValue;
@@ -305,17 +306,17 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
     // Generate Items HTML
     let itemsHtml = "";
     if (mode === 'thermal_58mm') {
-      invoice.items.forEach((item: any) => {
+      invoice.items.forEach((item: InvoiceItem) => {
         itemsHtml += `
           <tr><td colspan="2">${item.itemName}</td></tr>
           <tr>
-            <td>${item.qty} x ${formatCurrency(item.price)}</td>
+            <td>${item.qty} x ${formatCurrency(Number(item.price || 0))}</td>
             <td class="right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>
         `;
       });
     } else {
-      invoice.items.forEach((item: any) => {
+      invoice.items.forEach((item: InvoiceItem) => {
         itemsHtml += `
           <tr>
             <td>
@@ -323,7 +324,7 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
               ${item.discountValue > 0 ? `<br><small style="color:#6b7280; font-size:11px;">Discount: ${item.discountType === 'percentage' ? item.discountValue+'%' : formatCurrency(item.discountValue)}</small>` : ''}
             </td>
             <td class="text-center">${item.qty}</td>
-            <td class="text-right">${formatCurrency(item.price)}</td>
+            <td class="text-right">${formatCurrency(Number(item.price || 0))}</td>
             <td class="text-right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>
         `;
@@ -369,7 +370,7 @@ export function PrintTemplate({ invoice, client, layout, mode }: PrintTemplatePr
     };
 
     const resolveCondition = (key: string) => {
-      if (key === 'logo') return !!client.logo;
+      if (key === 'logo') return !!client.logoUrl;
       if (key === 'usePpn') return !!invoice.usePpn;
       if (key === 'isPaid') return invoice.status === 'paid';
       return !!variables[key]?.toString().trim();
