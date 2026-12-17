@@ -219,14 +219,14 @@ export function InvoiceForm({
   };
 
   const inputClass =
-    "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
+    "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-8">
       {/* Section 1: Invoice & Recipient Info */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
         <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">
             <FileText className="h-4 w-4" />
           </div>
           <div>
@@ -338,7 +338,7 @@ export function InvoiceForm({
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">
               <Calculator className="h-4 w-4" />
             </div>
             <div>
@@ -354,7 +354,7 @@ export function InvoiceForm({
           <button
             type="button"
             onClick={handleAddItem}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 ring-1 ring-teal-500/20 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-semibold text-pink-700 ring-1 ring-pink-500/20 transition-colors hover:bg-pink-100 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
           >
             <Plus className="h-4 w-4" />
             Tambah Baris
@@ -376,7 +376,7 @@ export function InvoiceForm({
                   type="button"
                   onClick={() => handleRemoveItem(item.id)}
                   disabled={items.length === 1}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-500/10"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10"
                   aria-label="Hapus item"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -452,7 +452,7 @@ export function InvoiceForm({
                           e.target.value as InvoiceItem["discountType"]
                         )
                       }
-                      className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:border-pink-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       <option value="nominal">Rp</option>
                       <option value="percentage">%</option>
@@ -476,7 +476,7 @@ export function InvoiceForm({
                         );
                       }}
                       placeholder="0"
-                      className="block w-full rounded-r-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="block w-full rounded-r-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-pink-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     />
                   </div>
                 </div>
@@ -571,7 +571,7 @@ export function InvoiceForm({
                             e.target.value as InvoiceItem["discountType"]
                           )
                         }
-                        className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-2.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-2.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-pink-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
                         <option value="nominal">Rp</option>
                         <option value="percentage">%</option>
@@ -595,7 +595,7 @@ export function InvoiceForm({
                           );
                         }}
                         placeholder="0"
-                        className="block w-full rounded-r-xl border border-slate-200 bg-white px-2.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        className="block w-full rounded-r-xl border border-slate-200 bg-white px-2.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-pink-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       />
                     </div>
                   </td>
@@ -607,7 +607,7 @@ export function InvoiceForm({
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
                       disabled={items.length === 1}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10 dark:hover:text-red-400"
                       aria-label="Hapus baris"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -654,8 +654,8 @@ export function InvoiceForm({
                   role="switch"
                   aria-checked={usePpn}
                   onClick={() => setUsePpn((v: boolean) => !v)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 ${
-                    usePpn ? "bg-teal-600" : "bg-slate-200 dark:bg-slate-700"
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 ${
+                    usePpn ? "bg-pink-600" : "bg-slate-200 dark:bg-slate-700"
                   }`}
                 >
                   <span
@@ -677,7 +677,7 @@ export function InvoiceForm({
               <span className="text-base font-bold text-slate-900 dark:text-white">
                 Total Akhir
               </span>
-              <span className="text-2xl font-bold tracking-tight text-teal-600 tabular-nums dark:text-teal-400">
+              <span className="text-2xl font-bold tracking-tight text-pink-600 tabular-nums dark:text-pink-400">
                 {formatCurrency(grandTotal)}
               </span>
             </div>
@@ -697,7 +697,7 @@ export function InvoiceForm({
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-8 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-pink-600 px-8 py-2.5 text-sm font-semibold text-white shadow-sm shadow-pink-600/25 transition-all hover:bg-pink-700 disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {initialData ? "Perbarui Tagihan" : "Simpan Tagihan"}

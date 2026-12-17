@@ -186,7 +186,7 @@ export default function InvoicesPage() {
         </div>
         <Link
           href="/dashboard/invoices/new"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-pink-600/25 transition-all hover:bg-pink-700 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4 stroke-[2.5]" />
           Buat Tagihan
@@ -204,7 +204,7 @@ export default function InvoicesPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="block w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-9 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                className="block w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-9 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                 placeholder="Cari nomor, klien, pelanggan..."
               />
               {searchQuery && (
@@ -229,7 +229,7 @@ export default function InvoicesPage() {
                     onClick={() => setStatusFilter(tab.id)}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-teal-600 text-white shadow-2xs"
+                        ? "bg-pink-600 text-white shadow-2xs"
                         : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                     }`}
                   >
@@ -277,7 +277,7 @@ export default function InvoicesPage() {
           </div>
         ) : invoices.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">
               <FileText className="h-7 w-7" />
             </div>
             <h3 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -289,7 +289,7 @@ export default function InvoicesPage() {
             </p>
             <Link
               href="/dashboard/invoices/new"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-110"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-pink-700"
             >
               <Plus className="h-4 w-4" />
               Buat Tagihan Baru
@@ -306,7 +306,7 @@ export default function InvoicesPage() {
                 setSearchQuery("");
                 setStatusFilter("all");
               }}
-              className="mt-2 text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400"
+              className="mt-2 text-xs font-semibold text-pink-600 hover:underline dark:text-pink-400"
             >
               Tampilkan semua tagihan
             </button>
@@ -324,7 +324,7 @@ export default function InvoicesPage() {
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/dashboard/invoices/${invoice.id}`}
-                            className="truncate text-sm font-bold text-slate-900 tabular-nums hover:text-teal-600 dark:text-white dark:hover:text-teal-400"
+                            className="truncate text-sm font-bold text-slate-900 tabular-nums hover:text-pink-600 dark:text-white dark:hover:text-pink-400"
                           >
                             {invoice.invoiceNumber || "Draft"}
                           </Link>
@@ -367,7 +367,7 @@ export default function InvoicesPage() {
                     <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
                       <Link
                         href={`/dashboard/invoices/${invoice.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-pink-50 px-3 py-1.5 text-xs font-semibold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
                       >
                         <Printer className="h-3.5 w-3.5" />
                         Cetak / Pratinjau
@@ -391,7 +391,7 @@ export default function InvoicesPage() {
                         </button>
                         <Link
                           href={`/dashboard/invoices/${invoice.id}/edit`}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-slate-800"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-pink-600 dark:hover:bg-slate-800"
                           title="Edit"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -399,7 +399,7 @@ export default function InvoicesPage() {
                         <button
                           type="button"
                           onClick={() => handleDuplicate(invoice)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-teal-50 hover:text-teal-600 dark:hover:bg-teal-500/10"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-pink-50 hover:text-pink-600 dark:hover:bg-pink-500/10"
                           title="Duplikasi"
                         >
                           <Copy className="h-4 w-4" />
@@ -409,7 +409,7 @@ export default function InvoicesPage() {
                           onClick={() =>
                             handleDelete(invoice.id, invoice.invoiceNumber)
                           }
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                           title="Hapus"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -454,7 +454,7 @@ export default function InvoicesPage() {
                         <td className="whitespace-nowrap px-6 py-4">
                           <Link
                             href={`/dashboard/invoices/${invoice.id}`}
-                            className="text-sm font-semibold text-slate-900 tabular-nums hover:text-teal-600 dark:text-white dark:hover:text-teal-400"
+                            className="text-sm font-semibold text-slate-900 tabular-nums hover:text-pink-600 dark:text-white dark:hover:text-pink-400"
                           >
                             {invoice.invoiceNumber || "Draft"}
                           </Link>
@@ -476,7 +476,7 @@ export default function InvoicesPage() {
                             {formatCurrency(invoice.grandTotal || 0)}
                           </div>
                           {invoice.usePpn && (
-                            <div className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+                            <div className="text-[11px] font-medium text-pink-600 dark:text-pink-400">
                               Termasuk PPN 11%
                             </div>
                           )}
@@ -508,7 +508,7 @@ export default function InvoicesPage() {
                           <div className="flex items-center justify-end gap-1">
                             <Link
                               href={`/dashboard/invoices/${invoice.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-500/10"
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-pink-600 transition-colors hover:bg-pink-50 dark:text-pink-400 dark:hover:bg-pink-500/10"
                               title="Cetak / Pratinjau"
                             >
                               <Printer className="h-3.5 w-3.5" />
@@ -516,7 +516,7 @@ export default function InvoicesPage() {
                             </Link>
                             <Link
                               href={`/dashboard/invoices/${invoice.id}/edit`}
-                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-pink-600 dark:hover:bg-slate-800 dark:hover:text-pink-400"
                               title="Edit"
                             >
                               <Edit2 className="h-4 w-4" />
@@ -524,7 +524,7 @@ export default function InvoicesPage() {
                             <button
                               type="button"
                               onClick={() => handleDuplicate(invoice)}
-                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-teal-50 hover:text-teal-600 dark:hover:bg-teal-500/10 dark:hover:text-teal-400"
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-pink-50 hover:text-pink-600 dark:hover:bg-pink-500/10 dark:hover:text-pink-400"
                               title="Duplikasi"
                             >
                               <Copy className="h-4 w-4" />
@@ -534,7 +534,7 @@ export default function InvoicesPage() {
                               onClick={() =>
                                 handleDelete(invoice.id, invoice.invoiceNumber)
                               }
-                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
                               title="Hapus"
                             >
                               <Trash2 className="h-4 w-4" />

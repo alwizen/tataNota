@@ -43,7 +43,7 @@ export default function EditInvoicePage() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-pink-600" />
       </div>
     );
   }
@@ -74,7 +74,7 @@ export default function EditInvoicePage() {
             href={`/dashboard/invoices/${invoice.id}`}
             className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <Printer className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <Printer className="h-4 w-4 text-pink-600 dark:text-pink-400" />
             Pratinjau Cetak
           </Link>
         )}

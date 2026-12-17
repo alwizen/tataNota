@@ -37,7 +37,7 @@ export default function NewInvoicePage() {
       <Suspense
         fallback={
           <div className="flex h-48 items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-teal-600" />
+            <Loader2 className="h-7 w-7 animate-spin text-pink-600" />
           </div>
         }
       >

@@ -6,16 +6,16 @@
   --background: #f8fafc;
   --foreground: #0f172a;
   --surface: #ffffff;
-  --brand-primary: #0d9488;
-  --brand-secondary: #0284c7;
+  --brand-primary: #db2777;
+  --brand-secondary: #ec4899;
 }
 
 .dark {
   --background: #0b1120;
   --foreground: #f8fafc;
   --surface: #111827;
-  --brand-primary: #14b8a6;
-  --brand-secondary: #38bdf8;
+  --brand-primary: #f472b6;
+  --brand-secondary: #ec4899;
 }
 
 @theme inline {

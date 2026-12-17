@@ -77,7 +77,7 @@ export function Sidebar() {
         <div className="flex flex-1 flex-col overflow-y-auto px-3.5 py-5 custom-scrollbar">
           <Link
             href="/dashboard/invoices/new"
-            className="mb-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 active:scale-[0.98]"
+            className="mb-6 flex items-center justify-center gap-2 rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-pink-600/25 transition-all hover:bg-pink-700 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             Buat Tagihan
@@ -97,18 +97,18 @@ export function Sidebar() {
                   className={cn(
                     "group relative flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                     active
-                      ? "bg-teal-50/90 text-teal-700 font-semibold dark:bg-teal-500/10 dark:text-teal-300"
+                      ? "bg-pink-50/90 text-pink-700 font-semibold dark:bg-pink-500/10 dark:text-pink-300"
                       : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
                   )}
                 >
                   {active && (
-                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-teal-500 to-sky-500" />
+                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-pink-500 to-pink-600" />
                   )}
                   <item.icon
                     className={cn(
                       "mr-3 h-[18px] w-[18px] shrink-0 transition-colors",
                       active
-                        ? "text-teal-600 dark:text-teal-400"
+                        ? "text-pink-600 dark:text-pink-400"
                         : "text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300"
                     )}
                     aria-hidden="true"
@@ -121,9 +121,9 @@ export function Sidebar() {
 
           {/* Install PWA Banner inside sidebar */}
           {canInstall && (
-            <div className="mt-4 rounded-2xl border border-teal-200/70 bg-gradient-to-br from-teal-50/90 to-sky-50/90 p-3.5 dark:border-teal-500/20 dark:from-teal-950/50 dark:to-sky-950/40">
+            <div className="mt-4 rounded-2xl border border-pink-200/70 bg-gradient-to-br from-pink-50/90 to-pink-100/60 p-3.5 dark:border-pink-500/20 dark:from-pink-950/50 dark:to-pink-900/30">
               <div className="flex items-start gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-pink-600 text-white shadow-xs">
                   <Smartphone className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -138,7 +138,7 @@ export function Sidebar() {
               <button
                 type="button"
                 onClick={promptInstall}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-slate-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-slate-800 dark:bg-pink-500 dark:text-slate-950 dark:hover:bg-pink-400"
               >
                 <Download className="h-3.5 w-3.5" />
                 Pasang Sekarang
@@ -150,7 +150,7 @@ export function Sidebar() {
         {/* User Footer */}
         <div className="border-t border-slate-100 p-3.5 dark:border-slate-800/80">
           <div className="mb-2.5 flex items-center gap-2.5 rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-sm font-bold text-white ring-2 ring-white dark:ring-slate-900">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-600 text-sm font-bold text-white ring-2 ring-white dark:ring-slate-900">
               {user?.photoURL ? (
                 <img
                   src={user.photoURL}
@@ -174,7 +174,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={signOut}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Keluar Akun
@@ -203,7 +203,7 @@ export function Sidebar() {
               <button
                 type="button"
                 onClick={promptInstall}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-500/20 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-2.5 py-1.5 text-xs font-semibold text-pink-700 ring-1 ring-pink-500/20 transition-colors hover:bg-pink-100 dark:bg-pink-500/15 dark:text-pink-300"
               >
                 <Download className="h-3.5 w-3.5" />
                 Pasang
@@ -219,7 +219,7 @@ export function Sidebar() {
                 className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50 p-0.5 pr-2 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
                 aria-label="Menu akun"
               >
-                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-xs font-bold text-white">
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-pink-600 text-xs font-bold text-white">
                   {user?.photoURL ? (
                     <img
                       src={user.photoURL}
@@ -246,7 +246,7 @@ export function Sidebar() {
                   <button
                     type="button"
                     onClick={handleMobileLogout}
-                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     <LogOut className="h-4 w-4" />
                     Keluar Akun
@@ -273,7 +273,7 @@ export function Sidebar() {
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
                   active
-                    ? "text-teal-600 dark:text-teal-400"
+                    ? "text-pink-600 dark:text-pink-400"
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 )}
               >
@@ -291,7 +291,7 @@ export function Sidebar() {
             <Link
               href="/dashboard/invoices/new"
               aria-label="Buat Tagihan Baru"
-              className="-mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-white shadow-lg shadow-teal-600/30 ring-4 ring-white transition-transform active:scale-95 dark:ring-slate-900"
+              className="-mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-600 text-white shadow-lg shadow-pink-600/30 ring-4 ring-white transition-transform active:scale-95 dark:ring-slate-900"
             >
               <Plus className="h-6 w-6 stroke-[2.5]" />
             </Link>
@@ -306,7 +306,7 @@ export function Sidebar() {
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
                   active
-                    ? "text-teal-600 dark:text-teal-400"
+                    ? "text-pink-600 dark:text-pink-400"
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 )}
               >

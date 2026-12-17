@@ -21,13 +21,29 @@ import {
   CheckCircle2,
   Clock,
   SlidersHorizontal,
+  Share2,
+  Copy,
+  Check,
+  X,
+  Bluetooth,
 } from "lucide-react";
 import Link from "next/link";
 import { useReactToPrint } from "react-to-print";
 import { PrintTemplate } from "@/components/PrintTemplate";
 import { formatInvoiceToTxt } from "@/lib/utils";
+import {
+  isIOSDevice,
+  printViaWebBluetooth,
+  shareThermalReceipt,
+  supportsWebBluetooth,
+} from "@/lib/thermalPrint";
 import PrinterMenu from "@/components/PrinterMenu";
-import type { Client, Invoice, LayoutTemplateDoc, PrinterDevice } from "@/types";
+import type {
+  Client,
+  Invoice,
+  LayoutTemplateDoc,
+  PrinterDevice,
+} from "@/types";
 
 export default function InvoicePrintPreview() {
   const params = useParams();
@@ -41,9 +57,15 @@ export default function InvoicePrintPreview() {
   const [printConfig, setPrintConfig] = useState<
     "A4_half_page" | "thermal_58mm"
   >("A4_half_page");
-  const [selectedPrinter, setSelectedPrinter] = useState<PrinterDevice | null>(null);
+  const [selectedPrinter, setSelectedPrinter] = useState<PrinterDevice | null>(
+    null
+  );
   const [scale, setScale] = useState<number>(1);
   const [showPrinterPanel, setShowPrinterPanel] = useState(false);
+  const [thermalPrinting, setThermalPrinting] = useState(false);
+  const [showIosThermalSheet, setShowIosThermalSheet] = useState(false);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -84,7 +106,10 @@ export default function InvoicePrintPreview() {
         const layRef = doc(db, "layouts", cliData.defaultLayoutId);
         const laySnap = await getDoc(layRef);
         if (laySnap.exists()) {
-          const lData = { id: laySnap.id, ...laySnap.data() } as LayoutTemplateDoc;
+          const lData = {
+            id: laySnap.id,
+            ...laySnap.data(),
+          } as LayoutTemplateDoc;
           setLayout(lData);
           setPrintConfig(lData.type || "A4_half_page");
         }
@@ -95,6 +120,18 @@ export default function InvoicePrintPreview() {
       setLoading(false);
     }
   };
+
+  const showToast = (msg: string) => {
+    setStatusMessage(msg);
+    setTimeout(() => setStatusMessage(null), 4000);
+  };
+
+  const getReceiptTxt = () =>
+    formatInvoiceToTxt(
+      invoice,
+      client,
+      printConfig === "thermal_58mm" ? 32 : 48
+    );
 
   const downloadTxtFile = (txt: string) => {
     const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
@@ -108,47 +145,100 @@ export default function InvoicePrintPreview() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDirectThermalPrint = async () => {
+  const handlePrintThermalViaNativeDialog = () => {
+    setShowIosThermalSheet(false);
+    if (printConfig !== "thermal_58mm") {
+      setPrintConfig("thermal_58mm");
+      // Wait for React to switch preview to 58mm before opening print dialog
+      setTimeout(() => {
+        handlePrint();
+      }, 150);
+    } else {
+      handlePrint();
+    }
+  };
+
+  const handleIosShareToPrinterApp = async () => {
     try {
-      const txt = formatInvoiceToTxt(
-        invoice,
-        client,
-        printConfig === "thermal_58mm" ? 32 : 48
+      const txt = getReceiptTxt();
+      const shared = await shareThermalReceipt(
+        txt,
+        `Struk ${invoice?.invoiceNumber || "TataNota"}`
       );
-      if (selectedPrinter && selectedPrinter.type === "thermal") {
-        if (typeof navigator.share === "function") {
-          await navigator.share({ text: txt });
+      if (shared) {
+        setShowIosThermalSheet(false);
+      } else {
+        alert("Fitur Share tidak tersedia di browser ini.");
+      }
+    } catch (err) {
+      // Ignore user-cancelled share sheet
+      if (err instanceof Error && err.name === "AbortError") return;
+      console.error("Share failed", err);
+      alert("Gagal membuka menu Share iOS.");
+    }
+  };
+
+  const handleCopyReceiptText = async () => {
+    try {
+      await navigator.clipboard.writeText(getReceiptTxt());
+      setCopiedReceipt(true);
+      setTimeout(() => setCopiedReceipt(false), 2000);
+    } catch {
+      alert("Gagal menyalin teks struk.");
+    }
+  };
+
+  const handleDirectThermalPrint = async () => {
+    const txt = getReceiptTxt();
+
+    // 1. Web Bluetooth ESC/POS direct print (Android Chrome, Desktop Chrome/Edge, & iOS Bluefy)
+    if (supportsWebBluetooth()) {
+      try {
+        setThermalPrinting(true);
+        const { printerName } = await printViaWebBluetooth(txt);
+        showToast(`Berhasil mengirim struk ke ${printerName}`);
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "NotFoundError") {
+          // User cancelled device picker
           return;
         }
-        const w = window.open("", "_blank");
-        if (!w) throw new Error("Popup blocked");
-        w.document.write(
-          "<pre>" +
-            txt.replace(/&/g, "&amp;").replace(/</g, "&lt;") +
-            "</pre>"
+        console.error("Web Bluetooth print failed", err);
+        alert(
+          err instanceof Error
+            ? `Gagal cetak Bluetooth: ${err.message}`
+            : "Gagal mencetak ke printer Bluetooth."
         );
-        w.document.close();
-        w.focus();
-        w.print();
-        w.close();
         return;
+      } finally {
+        setThermalPrinting(false);
       }
-
-      downloadTxtFile(txt);
-    } catch (err) {
-      console.error("Direct print failed", err);
-      alert("Gagal cetak langsung. Mengunduh file .txt sebagai fallback.");
     }
+
+    // 2. iOS Safari / iOS PWA: NEVER force .txt download — show direct iOS print options
+    if (isIOSDevice()) {
+      setShowIosThermalSheet(true);
+      return;
+    }
+
+    // 3. Other mobile browsers with Web Share API
+    try {
+      const shared = await shareThermalReceipt(
+        txt,
+        `Struk ${invoice?.invoiceNumber || "TataNota"}`
+      );
+      if (shared) return;
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+    }
+
+    // 4. Desktop fallback without Bluetooth: open thermal 58mm native print dialog directly (no .txt download)
+    handlePrintThermalViaNativeDialog();
   };
 
   const handleDownloadTxt = () => {
     try {
-      const txt = formatInvoiceToTxt(
-        invoice,
-        client,
-        printConfig === "thermal_58mm" ? 32 : 48
-      );
-      downloadTxtFile(txt);
+      downloadTxtFile(getReceiptTxt());
     } catch (err) {
       console.error("Failed to download txt", err);
       alert("Gagal mengunduh file .txt");
@@ -158,7 +248,7 @@ export default function InvoicePrintPreview() {
   if (loading || !invoice) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-pink-600" />
       </div>
     );
   }
@@ -167,9 +257,19 @@ export default function InvoicePrintPreview() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col space-y-5 pb-16">
+      {/* Feedback Toast */}
+      {statusMessage && (
+        <div className="fixed bottom-24 right-4 z-50 md:bottom-6 print:hidden">
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg dark:border-emerald-500/30 dark:bg-emerald-950/90 dark:text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <span>{statusMessage}</span>
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3.5 min-w-0">
+        <div className="flex min-w-0 items-start gap-3.5">
           <Link
             href="/dashboard/invoices"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
@@ -217,7 +317,7 @@ export default function InvoicePrintPreview() {
       </div>
 
       {/* Control Toolbar Card */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 space-y-4">
+      <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-slate-900">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Format Switcher + Zoom */}
           <div className="flex flex-wrap items-center gap-2.5">
@@ -232,7 +332,7 @@ export default function InvoicePrintPreview() {
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                A4 Standar
+                Standar A4
               </button>
               <button
                 type="button"
@@ -279,7 +379,7 @@ export default function InvoicePrintPreview() {
                 <button
                   type="button"
                   onClick={() => setScale(1)}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-teal-600 dark:hover:bg-slate-900"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-pink-600 dark:hover:bg-slate-900"
                   title="Reset zoom"
                   aria-label="Reset zoom"
                 >
@@ -293,7 +393,7 @@ export default function InvoicePrintPreview() {
               onClick={() => setShowPrinterPanel((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                 showPrinterPanel || selectedPrinter
-                  ? "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-300"
+                  ? "border-pink-300 bg-pink-50 text-pink-700 dark:border-pink-500/40 dark:bg-pink-500/15 dark:text-pink-300"
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               }`}
             >
@@ -309,7 +409,7 @@ export default function InvoicePrintPreview() {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-pink-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-pink-600/25 transition-all hover:bg-pink-700 sm:flex-none"
             >
               <Printer className="h-4 w-4" />
               Cetak Dokumen
@@ -318,10 +418,15 @@ export default function InvoicePrintPreview() {
             <button
               type="button"
               onClick={handleDirectThermalPrint}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 sm:flex-none"
+              disabled={thermalPrinting}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-60 sm:flex-none"
             >
-              <Zap className="h-3.5 w-3.5" />
-              Thermal Langsung
+              {thermalPrinting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Zap className="h-3.5 w-3.5" />
+              )}
+              {thermalPrinting ? "Mencetak..." : "Thermal Langsung"}
             </button>
 
             <button
@@ -358,7 +463,7 @@ export default function InvoicePrintPreview() {
       )}
 
       {/* Paper Preview Stage */}
-      <div className="bg-preview-grid flex justify-center overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-100/80 p-4 sm:p-8 dark:border-slate-800 dark:bg-slate-900/70 custom-scrollbar">
+      <div className="bg-preview-grid flex justify-center overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-slate-900/70 sm:p-8 custom-scrollbar">
         <div className="paper-wrapper">
           <div
             className="bg-white shadow-2xl shadow-slate-900/15 ring-1 ring-slate-900/5 transition-all"
@@ -387,6 +492,102 @@ export default function InvoicePrintPreview() {
           </div>
         </div>
       </div>
+
+      {/* iOS Direct Thermal Print Action Sheet (Zero .txt Download) */}
+      {showIosThermalSheet && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-4 backdrop-blur-xs sm:items-center print:hidden">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Cetak Thermal Langsung (iOS)
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Pilih cara cetak langsung ke printer tanpa download file .txt:
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIosThermalSheet(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={handlePrintThermalViaNativeDialog}
+                className="flex w-full items-center gap-3 rounded-2xl bg-pink-600 px-4 py-3.5 text-left text-white shadow-sm transition-all hover:bg-pink-700"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                  <Printer className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">
+                    Cetak via Printer iOS / AirPrint (58mm)
+                  </p>
+                  <p className="text-[11px] text-white/85">
+                    Langsung buka dialog cetak bawaan iOS dengan ukuran struk 58mm.
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleIosShareToPrinterApp}
+                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:bg-slate-800"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                  <Share2 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Kirim Langsung ke App Printer Bluetooth
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Buka Share iOS lalu pilih app printer (Thermal Printer, Bluetooth Print, iPrint, dll.).
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyReceiptText}
+                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {copiedReceipt ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {copiedReceipt ? "Teks Struk Tersalin!" : "Salin Teks Struk 58mm"}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Tempel langsung di aplikasi printer kasir Anda.
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-pink-50/80 p-3 text-[11px] leading-relaxed text-pink-900 dark:bg-pink-950/35 dark:text-pink-200">
+              <Bluetooth className="mt-0.5 h-4 w-4 shrink-0 text-pink-600 dark:text-pink-400" />
+              <span>
+                <strong>Ingin 1 klik langsung ke printer Bluetooth di iOS?</strong>{" "}
+                Buka TataNota melalui browser <strong>Bluefy</strong> (gratis di
+                App Store) — tombol <em>Thermal Langsung</em> otomatis mengirim
+                ESC/POS langsung ke printer Bluetooth tanpa aplikasi lain.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

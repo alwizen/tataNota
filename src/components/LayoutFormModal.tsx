@@ -51,10 +51,17 @@ import {
 } from "@/lib/templateBuilder";
 import { PrintTemplate } from "@/components/PrintTemplate";
 
+export interface InitialTemplateDraft {
+  name: string;
+  type: "A4_half_page" | "thermal_58mm";
+  visualConfig: VisualTemplateConfig;
+}
+
 interface LayoutFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   layoutToEdit?: LayoutTemplateDoc | null;
+  initialTemplate?: InitialTemplateDraft | null;
   onSuccess: () => void;
 }
 
@@ -62,6 +69,7 @@ export function LayoutFormModal({
   isOpen,
   onClose,
   layoutToEdit,
+  initialTemplate,
   onSuccess,
 }: LayoutFormModalProps) {
   const { user } = useAuth();
@@ -102,6 +110,12 @@ export function LayoutFormModal({
         setIsLegacyNotice(true);
         setExpandedBlockId(preset.blocks[0]?.id || null);
       }
+    } else if (initialTemplate) {
+      setName(initialTemplate.name);
+      setFormatType(initialTemplate.type);
+      setConfig(initialTemplate.visualConfig);
+      setIsLegacyNotice(false);
+      setExpandedBlockId(initialTemplate.visualConfig.blocks[0]?.id || null);
     } else {
       setName("");
       setFormatType("A4_half_page");
@@ -111,7 +125,7 @@ export function LayoutFormModal({
       setExpandedBlockId(fresh.blocks[2]?.id || fresh.blocks[0]?.id || null);
     }
     setMobileTab("editor");
-  }, [layoutToEdit, isOpen]);
+  }, [layoutToEdit, initialTemplate, isOpen]);
 
   const compiled = useMemo(
     () => compileVisualTemplate(config, formatType),
@@ -340,7 +354,7 @@ export function LayoutFormModal({
   };
 
   const inputClass =
-    "block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
+    "block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 transition-colors focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
 
   const renderAlignButtons = (
     value: "left" | "center" | "right" | undefined,
@@ -354,7 +368,7 @@ export function LayoutFormModal({
           onClick={() => onChange("left")}
           className={`rounded-md p-1.5 transition-colors ${
             (value || "left") === "left"
-              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              ? "bg-white text-pink-600 shadow-2xs dark:bg-slate-900 dark:text-pink-400"
               : "text-slate-400 hover:text-slate-700"
           }`}
           title="Rata Kiri"
@@ -368,7 +382,7 @@ export function LayoutFormModal({
           onClick={() => onChange("center")}
           className={`rounded-md p-1.5 transition-colors ${
             value === "center"
-              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              ? "bg-white text-pink-600 shadow-2xs dark:bg-slate-900 dark:text-pink-400"
               : "text-slate-400 hover:text-slate-700"
           }`}
           title="Rata Tengah"
@@ -382,7 +396,7 @@ export function LayoutFormModal({
           onClick={() => onChange("right")}
           className={`rounded-md p-1.5 transition-colors ${
             value === "right"
-              ? "bg-white text-teal-600 shadow-2xs dark:bg-slate-900 dark:text-teal-400"
+              ? "bg-white text-pink-600 shadow-2xs dark:bg-slate-900 dark:text-pink-400"
               : "text-slate-400 hover:text-slate-700"
           }`}
           title="Rata Kanan"
@@ -407,7 +421,7 @@ export function LayoutFormModal({
                     onChange={(e) =>
                       updateBlock(block.id, { showLogo: e.target.checked })
                     }
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                    className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
                   />
                   Tampilkan Logo
                 </label>
@@ -418,7 +432,7 @@ export function LayoutFormModal({
                     onChange={(e) =>
                       updateBlock(block.id, { showAddress: e.target.checked })
                     }
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                    className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
                   />
                   Alamat
                 </label>
@@ -429,7 +443,7 @@ export function LayoutFormModal({
                     onChange={(e) =>
                       updateBlock(block.id, { showContact: e.target.checked })
                     }
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                    className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
                   />
                   Kontak
                 </label>
@@ -803,7 +817,7 @@ export function LayoutFormModal({
                     onClick={() =>
                       appendToken(block.id, "body", block.body, item.token)
                     }
-                    className="rounded-md border border-teal-200 bg-teal-50/80 px-2 py-0.5 text-[10px] font-semibold text-teal-700 transition-colors hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300"
+                    className="rounded-md border border-pink-200 bg-pink-50/80 px-2 py-0.5 text-[10px] font-semibold text-pink-700 transition-colors hover:bg-pink-100 dark:border-pink-500/30 dark:bg-pink-500/15 dark:text-pink-300"
                   >
                     + {item.label}
                   </button>
@@ -880,7 +894,7 @@ export function LayoutFormModal({
                 onClick={() => updateBlock(block.id, { dividerStyle: opt.id })}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   (block.dividerStyle || "solid") === opt.id
-                    ? "bg-teal-600 text-white"
+                    ? "bg-pink-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                 }`}
               >
@@ -921,7 +935,7 @@ export function LayoutFormModal({
                   onClick={() =>
                     appendToken(block.id, "body", block.body, item.token)
                   }
-                  className="rounded-md border border-teal-200 bg-teal-50/80 px-2 py-0.5 text-[10px] font-semibold text-teal-700 hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300"
+                  className="rounded-md border border-pink-200 bg-pink-50/80 px-2 py-0.5 text-[10px] font-semibold text-pink-700 hover:bg-pink-100 dark:border-pink-500/30 dark:bg-pink-500/15 dark:text-pink-300"
                 >
                   + {item.label}
                 </button>
@@ -938,7 +952,7 @@ export function LayoutFormModal({
         {/* Top Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 text-white shadow-xs">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-600 text-white shadow-xs">
               <Wand2 className="h-4 w-4" />
             </div>
             <div>
@@ -1022,7 +1036,7 @@ export function LayoutFormModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Contoh: Nota Toko Utama / Struk Kasir"
-                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition-colors focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
 
@@ -1036,7 +1050,7 @@ export function LayoutFormModal({
                       onClick={() => handleFormatChange("A4_half_page")}
                       className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
                         formatType === "A4_half_page"
-                          ? "border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                          ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
@@ -1048,7 +1062,7 @@ export function LayoutFormModal({
                       onClick={() => handleFormatChange("thermal_58mm")}
                       className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
                         formatType === "thermal_58mm"
-                          ? "border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                          ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
@@ -1061,28 +1075,28 @@ export function LayoutFormModal({
                 {/* Quick Presets */}
                 <div>
                   <span className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <Sparkles className="h-3 w-3 text-teal-500" />
+                    <Sparkles className="h-3 w-3 text-pink-500" />
                     Mulai cepat dari contoh siap pakai:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => applyPreset("a4_modern")}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       Nota Profesional A4
                     </button>
                     <button
                       type="button"
                       onClick={() => applyPreset("a4_receipt")}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       Kwitansi Resmi A4
                     </button>
                     <button
                       type="button"
                       onClick={() => applyPreset("thermal_compact")}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       Struk Kasir 58mm
                     </button>
@@ -1093,7 +1107,7 @@ export function LayoutFormModal({
               {/* Global Style Card */}
               <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-3 dark:border-slate-800 dark:bg-slate-800/40">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-                  <Palette className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  <Palette className="h-3.5 w-3.5 text-pink-600 dark:text-pink-400" />
                   Warna &amp; Gaya Huruf
                 </div>
 
@@ -1217,9 +1231,9 @@ export function LayoutFormModal({
                         onDragEnd={handleDragEnd}
                         className={`rounded-2xl border transition-all ${
                           isDropTarget
-                            ? "border-teal-500 ring-2 ring-teal-500/25 bg-teal-50/40 dark:bg-teal-500/10"
+                            ? "border-pink-500 ring-2 ring-pink-500/25 bg-pink-50/40 dark:bg-pink-500/10"
                             : isExpanded
-                              ? "border-teal-300 bg-white shadow-xs dark:border-teal-500/40 dark:bg-slate-900"
+                              ? "border-pink-300 bg-white shadow-xs dark:border-pink-500/40 dark:bg-slate-900"
                               : "border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
                         } ${isDragged ? "opacity-50" : ""} ${
                           !block.visible ? "opacity-60" : ""
@@ -1244,7 +1258,7 @@ export function LayoutFormModal({
                           >
                             <ChevronRight
                               className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
-                                isExpanded ? "rotate-90 text-teal-600" : ""
+                                isExpanded ? "rotate-90 text-pink-600" : ""
                               }`}
                             />
                             <div className="min-w-0">
@@ -1282,7 +1296,7 @@ export function LayoutFormModal({
                             <button
                               type="button"
                               onClick={() => toggleBlockVisibility(block.id)}
-                              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-teal-600 dark:hover:bg-slate-800"
+                              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-pink-600 dark:hover:bg-slate-800"
                               title={
                                 block.visible
                                   ? "Sembunyikan bagian ini"
@@ -1298,7 +1312,7 @@ export function LayoutFormModal({
                             <button
                               type="button"
                               onClick={() => removeBlock(block.id)}
-                              className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                              className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                               title="Hapus bagian ini"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1326,7 +1340,7 @@ export function LayoutFormModal({
                 <button
                   type="button"
                   onClick={() => addBlock("custom_text")}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-50 px-3 py-2.5 text-xs font-bold text-teal-700 ring-1 ring-teal-500/25 transition-colors hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-pink-50 px-3 py-2.5 text-xs font-bold text-pink-700 ring-1 ring-pink-500/25 transition-colors hover:bg-pink-100 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
                 >
                   <Plus className="h-4 w-4" />
                   Tambah Blok Kata-Kata Sendiri
@@ -1336,7 +1350,7 @@ export function LayoutFormModal({
                   <button
                     type="button"
                     onClick={() => addBlock("divider")}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-pink-300 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   >
                     <Plus className="h-3 w-3" />
                     Garis Pemisah
@@ -1346,7 +1360,7 @@ export function LayoutFormModal({
                       key={typeKey}
                       type="button"
                       onClick={() => addBlock(typeKey)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-pink-300 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       <Plus className="h-3 w-3" />
                       {BLOCK_CATALOG[typeKey].label}
@@ -1427,7 +1441,7 @@ export function LayoutFormModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-6 py-2 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-pink-600 px-6 py-2 text-sm font-semibold text-white shadow-sm shadow-pink-600/25 transition-all hover:bg-pink-700 disabled:opacity-50"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Simpan Template

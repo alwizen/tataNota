@@ -136,7 +136,7 @@ const DEFAULT_A4_CSS = `
 .a4-accent-bar {
   height: 4px;
   width: 100%;
-  background: linear-gradient(90deg, #0f172a 0%, #0d9488 65%, #0284c7 100%);
+  background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
   border-radius: 2px;
   margin-bottom: 14px;
 }
@@ -322,7 +322,7 @@ const DEFAULT_A4_CSS = `
   min-width: 0;
 }
 .a4-notes-box {
-  border-left: 3px solid #0d9488;
+  border-left: 3px solid #db2777;
   background-color: #f8fafc;
   padding: 8px 12px;
   border-radius: 0 5px 5px 0;
@@ -434,15 +434,21 @@ const DEFAULT_THERMAL_HTML = `
 `;
 
 const DEFAULT_THERMAL_CSS = `
+@page {
+  size: 58mm auto;
+  margin: 0;
+}
 .thermal-container {
   font-family: 'Courier New', Courier, monospace;
   font-size: 12px;
   width: 100%;
   max-width: 58mm;
-  padding: 5mm;
+  padding: 4mm;
   box-sizing: border-box;
   color: #000;
-  line-height: 1.2;
+  line-height: 1.25;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .center { text-align: center; }
 .logo { max-width: 40mm; max-height: 20mm; margin-bottom: 5px; filter: grayscale(100%); }

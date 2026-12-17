@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { usePwa } from "@/components/PwaProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -45,12 +46,12 @@ export default function LoginPage() {
       {/* Subtle Ambient Brand Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[720px] -translate-x-1/2 rounded-full bg-gradient-to-r from-teal-400/20 via-sky-400/15 to-emerald-400/20 blur-3xl dark:from-teal-500/15 dark:via-sky-500/10 dark:to-emerald-500/15"
+        className="pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[720px] -translate-x-1/2 rounded-full bg-gradient-to-r from-pink-400/20 via-pink-300/15 to-pink-500/20 blur-3xl dark:from-pink-500/15 dark:via-pink-400/10 dark:to-pink-600/15"
       />
 
       {/* Floating Top Bar */}
       <div className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 pt-5 sm:px-6">
-        <div className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2 focus:outline-none">
           <img
             src="/logo.svg"
             alt="TataNota"
@@ -61,13 +62,13 @@ export default function LoginPage() {
             alt="TataNota"
             className="hidden h-8 w-auto object-contain dark:block"
           />
-        </div>
+        </Link>
         <div className="flex items-center gap-2.5">
           {canInstall && (
             <button
               type="button"
               onClick={promptInstall}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white/90 px-3 py-2 text-xs font-semibold text-teal-700 shadow-xs backdrop-blur transition-colors hover:bg-teal-50 dark:border-teal-500/30 dark:bg-slate-900/90 dark:text-teal-300 dark:hover:bg-teal-950/60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-pink-200 bg-white/90 px-3 py-2 text-xs font-semibold text-pink-700 shadow-xs backdrop-blur transition-colors hover:bg-pink-50 dark:border-pink-500/30 dark:bg-slate-900/90 dark:text-pink-300 dark:hover:bg-pink-950/60"
             >
               <Download className="h-3.5 w-3.5" />
               Pasang Aplikasi
@@ -82,7 +83,7 @@ export default function LoginPage() {
         <div className="w-full max-w-5xl overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/90 shadow-2xl shadow-slate-900/8 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90 dark:shadow-black/40">
           <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
             {/* Brand Hero Panel */}
-            <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-900 via-teal-950 to-sky-950 px-7 py-9 text-white sm:px-10 sm:py-12">
+            <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-900 via-pink-950 to-slate-950 px-7 py-9 text-white sm:px-10 sm:py-12">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-20"
@@ -94,11 +95,11 @@ export default function LoginPage() {
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-teal-400/25 blur-3xl"
+                className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-pink-400/25 blur-3xl"
               />
 
               <div className="relative">
-                <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3.5 py-1 text-xs font-semibold text-teal-200 backdrop-blur">
+                <div className="inline-flex items-center gap-2 rounded-full border border-pink-400/25 bg-pink-400/10 px-3.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur">
                   <Sparkles className="h-3.5 w-3.5" />
                   Manajemen Nota & Invoice Modern
                 </div>
@@ -116,7 +117,7 @@ export default function LoginPage() {
 
               <div className="relative mt-8 space-y-3">
                 <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xs">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/20 text-pink-300">
                     <Printer className="h-4 w-4" />
                   </div>
                   <div>
@@ -130,7 +131,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xs">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/20 text-pink-300">
                     <Smartphone className="h-4 w-4" />
                   </div>
                   <div>
@@ -162,14 +163,14 @@ export default function LoginPage() {
             {/* Sign-in Form Panel */}
             <div className="flex flex-col justify-center px-7 py-10 sm:px-10 lg:px-12">
               <div className="mb-8">
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500/15 to-sky-500/15 ring-1 ring-teal-500/20">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500/15 to-pink-400/10 ring-1 ring-pink-500/20">
                   <img
                     src="/fav.svg"
                     alt="TataNota"
                     className="h-8 w-8 object-contain"
                   />
                 </div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-600 dark:text-teal-400">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-pink-600 dark:text-pink-400">
                   Selamat Datang
                 </p>
                 <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -185,10 +186,10 @@ export default function LoginPage() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={signingIn}
-                className="group flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:bg-slate-50/80 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-teal-500/50 dark:hover:bg-slate-700/80 dark:focus:ring-offset-slate-900"
+                className="group flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-300 hover:bg-slate-50/80 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-pink-500/50 dark:hover:bg-slate-700/80 dark:focus:ring-offset-slate-900"
               >
                 {signingIn ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-teal-600 dark:text-teal-400" />
+                  <Loader2 className="h-5 w-5 animate-spin text-pink-600 dark:text-pink-400" />
                 ) : (
                   <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -216,11 +217,11 @@ export default function LoginPage() {
 
               <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-6 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-teal-500" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-pink-500" />
                   Gratis & cepat
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-teal-500" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-pink-500" />
                   Tanpa kata sandi terpisah
                 </span>
               </div>

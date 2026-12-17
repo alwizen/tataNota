@@ -196,8 +196,8 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       {/* SW Update Toast */}
       {hasUpdate && (
         <div className="fixed bottom-24 right-4 z-[60] md:bottom-6 print:hidden">
-          <div className="flex items-center gap-3 rounded-2xl border border-teal-200/80 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md dark:border-teal-800/60 dark:bg-slate-900/95">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
+          <div className="flex items-center gap-3 rounded-2xl border border-pink-200/80 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md dark:border-pink-800/60 dark:bg-slate-900/95">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-950 dark:text-pink-400">
               <RefreshCw className="h-4 w-4" />
             </div>
             <div className="text-xs">
@@ -211,7 +211,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={applyUpdate}
-              className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-700"
+              className="rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-pink-700"
             >
               Perbarui
             </button>
@@ -251,7 +251,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
             <ol className="mt-5 space-y-3 text-sm text-slate-600 dark:text-slate-300">
               <li className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-400">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-400">
                   <Share className="h-4 w-4" />
                 </span>
                 <span>
@@ -259,7 +259,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
                 </span>
               </li>
               <li className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-400">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-400">
                   <PlusSquare className="h-4 w-4" />
                 </span>
                 <span>
@@ -279,7 +279,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
-              className="mt-5 w-full rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110"
+              className="mt-5 w-full rounded-xl bg-pink-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-pink-700"
             >
               Mengerti
             </button>

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="tn-bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="52%" stop-color="#0D9488"/>
-      <stop offset="100%" stop-color="#0284C7"/>
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#DB2777"/>
     </linearGradient>
     <linearGradient id="tn-sheen" x1="256" y1="0" x2="256" y2="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="tn-check-badge" x1="308" y1="292" x2="424" y2="416" gradientUnits="userSpaceOnUse">
@@ -28,11 +28,11 @@
   <!-- Folded Corner Dog-Ear -->
   <path
     d="M298 108V162C298 175.255 308.745 186 322 186H376L298 108Z"
-    fill="#CCFBF1"
+    fill="#FCE7F3"
   />
 
   <!-- Neat Ledger / Nota Lines -->
-  <rect x="164" y="168" width="94" height="22" rx="11" fill="#0D9488"/>
+  <rect x="164" y="168" width="94" height="22" rx="11" fill="#DB2777"/>
   <rect x="164" y="220" width="164" height="18" rx="9" fill="#CBD5E1"/>
   <rect x="164" y="260" width="124" height="18" rx="9" fill="#E2E8F0"/>
   <rect x="164" y="300" width="84" height="18" rx="9" fill="#E2E8F0"/>
@@ -42,7 +42,7 @@
   <circle cx="354" cy="348" r="58" fill="url(#tn-check-badge)"/>
   <path
     d="M326 349L345 368L385 328"
-    stroke="#34D399"
+    stroke="#F472B6"
     stroke-width="18"
     stroke-linecap="round"
     stroke-linejoin="round"

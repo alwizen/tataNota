@@ -7,12 +7,12 @@ import type {
 } from "@/types";
 
 export const ACCENT_PRESETS = [
-  { name: "Teal", value: "#0d9488" },
-  { name: "Biru", value: "#0284c7" },
+  { name: "Pink", value: "#db2777" },
+  { name: "Pink Lembut", value: "#ec4899" },
   { name: "Hitam", value: "#0f172a" },
-  { name: "Emerald", value: "#059669" },
-  { name: "Indigo", value: "#4f46e5" },
+  { name: "Ungu", value: "#7c3aed" },
   { name: "Merah", value: "#dc2626" },
+  { name: "Biru", value: "#0284c7" },
   { name: "Oranye", value: "#d97706" },
 ];
 
@@ -313,7 +313,7 @@ export function getPresetConfig(
   if (preset === "a4_receipt") {
     return {
       version: 1,
-      accentColor: "#0284c7",
+      accentColor: "#ec4899",
       fontFamily: "serif",
       fontSize: "md",
       blocks: [
@@ -395,7 +395,7 @@ export function getPresetConfig(
   // Default: a4_modern
   return {
     version: 1,
-    accentColor: "#0d9488",
+    accentColor: "#db2777",
     fontFamily: "sans",
     fontSize: "md",
     blocks: [
@@ -497,7 +497,7 @@ function formatUserText(text?: string): string {
 
 function sanitizeColor(color?: string): string {
   if (color && /^#[0-9a-fA-F]{3,8}$/.test(color)) return color;
-  return "#0d9488";
+  return "#db2777";
 }
 
 export function compileVisualTemplate(
@@ -764,7 +764,10 @@ export function compileVisualTemplate(
   const templateCss = `
 ${
   isThermal
-    ? ""
+    ? `@page {
+  size: 58mm auto;
+  margin: 0;
+}`
     : `@page {
   size: A4 portrait;
   margin: 10mm 12mm;
