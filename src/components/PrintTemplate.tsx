@@ -53,6 +53,12 @@ const DEFAULT_A4_HTML = `
           <td class="a4-meta-key">Tanggal</td>
           <td class="a4-meta-val">{{dateFormatted}}</td>
         </tr>
+        {{#if dueDate}}
+        <tr>
+          <td class="a4-meta-key">Jatuh Tempo</td>
+          <td class="a4-meta-val">{{dueDateFormatted}}</td>
+        </tr>
+        {{/if}}
       </table>
     </div>
   </div>
@@ -61,9 +67,9 @@ const DEFAULT_A4_HTML = `
     <thead>
       <tr>
         <th class="col-no text-center">No</th>
-        <th class="col-desc">Deskripsi Barang / Jasa</th>
+        <th class="col-desc">Deskripsi</th>
         <th class="col-qty text-center">Qty</th>
-        <th class="col-price text-right">Harga Satuan</th>
+        <th class="col-price text-right">Harga</th>
         <th class="col-total text-right">Jumlah</th>
       </tr>
     </thead>
@@ -397,6 +403,7 @@ const DEFAULT_THERMAL_HTML = `
   
   <p>Tagihan : {{invoiceNumber}}</p>
   <p>Tanggal : {{date}}</p>
+  {{#if dueDate}}<p>Tempo   : {{dueDate}}</p>{{/if}}
   {{#if customerName}}<p>Cust    : {{customerName}}</p>{{/if}}
   
   <div class="divider">--------------------------------</div>
@@ -542,11 +549,10 @@ export function PrintTemplate({
       invoice.items.forEach((item: InvoiceItem, idx: number) => {
         const discountMarkup =
           item.discountValue > 0
-            ? `<div style="color:#64748b;font-size:10px;margin-top:2px;">Diskon: ${
-                item.discountType === "percentage"
-                  ? `${item.discountValue}%`
-                  : formatCurrency(item.discountValue)
-              }</div>`
+            ? `<div style="color:#64748b;font-size:10px;margin-top:2px;">Diskon: ${item.discountType === "percentage"
+              ? `${item.discountValue}%`
+              : formatCurrency(item.discountValue)
+            }</div>`
             : "";
 
         itemsHtml += `
@@ -609,6 +615,8 @@ export function PrintTemplate({
       invoiceNumber: invoice.invoiceNumber || "",
       date: invoice.date || "",
       dateFormatted: formatDateIndonesian(invoice.date),
+      dueDate: invoice.dueDate || "",
+      dueDateFormatted: formatDateIndonesian(invoice.dueDate),
       customerName: invoice.customerName || "",
       customerAddress: invoice.customerAddress || "",
       notes: invoice.notes?.trim() || "",

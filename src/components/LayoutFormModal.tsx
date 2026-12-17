@@ -513,7 +513,7 @@ export function LayoutFormModal({
 
       case "meta":
         return (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Label Nomor
@@ -544,6 +544,20 @@ export function LayoutFormModal({
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Label Jatuh Tempo
+              </label>
+              <input
+                type="text"
+                value={block.dueDateLabel || ""}
+                onChange={(e) =>
+                  updateBlock(block.id, { dueDateLabel: e.target.value })
+                }
+                placeholder="Jatuh Tempo"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Label Penerima
               </label>
               <input
@@ -552,7 +566,7 @@ export function LayoutFormModal({
                 onChange={(e) =>
                   updateBlock(block.id, { customerLabel: e.target.value })
                 }
-                placeholder="Kepada Yth:"
+                placeholder="Ditagihkan Kepada"
                 className={inputClass}
               />
             </div>

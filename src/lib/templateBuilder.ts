@@ -71,7 +71,8 @@ export const BLOCK_CATALOG: Record<
 export const FRIENDLY_TOKENS = [
   { label: "Nama Usaha", token: "{{clientName}}" },
   { label: "No. Tagihan", token: "{{invoiceNumber}}" },
-  { label: "Tanggal", token: "{{date}}" },
+  { label: "Tanggal", token: "{{dateFormatted}}" },
+  { label: "Jatuh Tempo", token: "{{dueDateFormatted}}" },
   { label: "Nama Pelanggan", token: "{{customerName}}" },
   { label: "Total Akhir", token: "{{grandTotal}}" },
 ];
@@ -90,6 +91,7 @@ export const SAMPLE_INVOICE: Invoice = {
   clientId: "sample-client",
   invoiceNumber: "INV-202612-0042",
   date: "2026-12-17",
+  dueDate: "2026-12-24",
   customerName: "Bpk. Hendra Wijaya",
   customerAddress: "Jl. Melati Indah No. 12, Jakarta",
   notes: "Mohon lakukan pembayaran maksimal 7 hari kerja.",
@@ -148,6 +150,7 @@ export function createBlock(type: TemplateBlockType): TemplateBlock {
         visible: true,
         invoiceNoLabel: "No. Nota",
         dateLabel: "Tanggal",
+        dueDateLabel: "Jatuh Tempo",
         customerLabel: "Kepada Yth:",
       };
     case "items":
@@ -429,9 +432,9 @@ export function getPresetConfig(
         id: "items-1",
         type: "items",
         visible: true,
-        colDesc: "Deskripsi Barang / Jasa",
+        colDesc: "Deskripsi",
         colQty: "Qty",
-        colPrice: "Harga Satuan",
+        colPrice: "Harga",
         colTotal: "Jumlah",
       },
       {
@@ -559,12 +562,14 @@ export function compileVisualTemplate(
       case "meta": {
         const noLabel = escapeHtml(block.invoiceNoLabel || "No. Tagihan");
         const dateLabel = escapeHtml(block.dateLabel || "Tanggal");
+        const dueLabel = escapeHtml(block.dueDateLabel || "Jatuh Tempo");
         const custLabel = escapeHtml(block.customerLabel || "Ditagihkan Kepada");
         if (isThermal) {
           return `
 <div class="vb-meta-thermal">
   <p><strong>${noLabel}:</strong> {{invoiceNumber}}</p>
   <p><strong>${dateLabel}:</strong> {{date}}</p>
+  {{#if dueDate}}<p><strong>${dueLabel}:</strong> {{dueDate}}</p>{{/if}}
   {{#if customerName}}<p><strong>${custLabel}:</strong> {{customerName}}</p>{{/if}}
   {{#if customerAddress}}<p>{{customerAddress}}</p>{{/if}}
 </div>`;
@@ -587,6 +592,12 @@ export function compileVisualTemplate(
         <td class="vb-meta-key">${dateLabel}</td>
         <td class="vb-meta-val">{{dateFormatted}}</td>
       </tr>
+      {{#if dueDate}}
+      <tr>
+        <td class="vb-meta-key">${dueLabel}</td>
+        <td class="vb-meta-val">{{dueDateFormatted}}</td>
+      </tr>
+      {{/if}}
     </table>
   </div>
 </div>`;

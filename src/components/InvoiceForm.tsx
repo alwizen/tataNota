@@ -58,6 +58,7 @@ export function InvoiceForm({
   const [date, setDate] = useState(
     initialData?.date || new Date().toISOString().split("T")[0]
   );
+  const [dueDate, setDueDate] = useState(initialData?.dueDate || "");
   const [customerName, setCustomerName] = useState(
     initialData?.customerName || ""
   );
@@ -184,6 +185,7 @@ export function InvoiceForm({
       clientId,
       invoiceNumber,
       date,
+      dueDate: dueDate || "",
       customerName,
       customerAddress,
       notes,
@@ -257,7 +259,7 @@ export function InvoiceForm({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Pilih Klien (Pengirim) *
@@ -301,6 +303,29 @@ export function InvoiceForm({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Jatuh Tempo (Opsional)
+              </label>
+              {dueDate && (
+                <button
+                  type="button"
+                  onClick={() => setDueDate("")}
+                  className="text-[11px] font-semibold text-pink-600 hover:underline dark:text-pink-400"
+                >
+                  Kosongkan
+                </button>
+              )}
+            </div>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
               className={inputClass}
             />
           </div>

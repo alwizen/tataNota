@@ -68,6 +68,7 @@ export function formatInvoiceToTxt(
   lines.push('-'.repeat(lineWidth));
   lines.push(`No: ${invoice?.invoiceNumber || ''}`);
   lines.push(`Tanggal: ${invoice?.date || ''}`);
+  if (invoice?.dueDate) lines.push(`Jatuh Tempo: ${invoice.dueDate}`);
   if (invoice?.customerName) lines.push(`Kepada: ${invoice.customerName}`);
   if (invoice?.customerAddress) lines.push(invoice.customerAddress);
   lines.push('-'.repeat(lineWidth));

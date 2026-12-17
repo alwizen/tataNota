@@ -54,6 +54,7 @@ export interface TemplateBlock {
   // Meta labels
   invoiceNoLabel?: string;
   dateLabel?: string;
+  dueDateLabel?: string;
   customerLabel?: string;
   // Items column labels
   colDesc?: string;
@@ -104,6 +105,7 @@ export interface Invoice {
   clientId: string;
   invoiceNumber: string;
   date: string;
+  dueDate?: string;
   customerName?: string;
   customerAddress?: string;
   notes?: string;
