@@ -102,6 +102,17 @@ export function InvoiceForm({
     }
   };
 
+  const formatThousands = (value: number | "") => {
+    if (value === "" || value === null || typeof value === "undefined") return "";
+    return new Intl.NumberFormat("id-ID").format(Number(value));
+  };
+
+  const parseThousands = (raw: string): number | "" => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return "";
+    return Number(digits);
+  };
+
   const calcItemSubtotal = (qty: number, price: number | "") =>
     qty * Number(price || 0);
   const calcItemTotal = (item: InvoiceItem) => {
@@ -409,15 +420,15 @@ export function InvoiceForm({
                     Harga Satuan *
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min="0"
-                    value={item.price}
+                    value={formatThousands(item.price)}
                     onChange={(e) =>
                       handleItemChange(
                         item.id,
                         "price",
-                        e.target.value === "" ? "" : Number(e.target.value)
+                        parseThousands(e.target.value)
                       )
                     }
                     placeholder="0"
@@ -447,16 +458,24 @@ export function InvoiceForm({
                       <option value="percentage">%</option>
                     </select>
                     <input
-                      type="number"
-                      min="0"
-                      value={item.discountValue}
-                      onChange={(e) =>
+                      type="text"
+                      inputMode="numeric"
+                      value={
+                        item.discountValue === 0
+                          ? ""
+                          : item.discountType === "nominal"
+                            ? formatThousands(item.discountValue)
+                            : String(item.discountValue)
+                      }
+                      onChange={(e) => {
+                        const parsed = parseThousands(e.target.value);
                         handleItemChange(
                           item.id,
                           "discountValue",
-                          Number(e.target.value)
-                        )
-                      }
+                          parsed === "" ? 0 : parsed
+                        );
+                      }}
+                      placeholder="0"
                       className="block w-full rounded-r-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     />
                   </div>
@@ -526,15 +545,15 @@ export function InvoiceForm({
                   </td>
                   <td className="px-2 py-3">
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       required
-                      min="0"
-                      value={item.price}
+                      value={formatThousands(item.price)}
                       onChange={(e) =>
                         handleItemChange(
                           item.id,
                           "price",
-                          e.target.value === "" ? "" : Number(e.target.value)
+                          parseThousands(e.target.value)
                         )
                       }
                       placeholder="0"
@@ -558,16 +577,24 @@ export function InvoiceForm({
                         <option value="percentage">%</option>
                       </select>
                       <input
-                        type="number"
-                        min="0"
-                        value={item.discountValue}
-                        onChange={(e) =>
+                        type="text"
+                        inputMode="numeric"
+                        value={
+                          item.discountValue === 0
+                            ? ""
+                            : item.discountType === "nominal"
+                              ? formatThousands(item.discountValue)
+                              : String(item.discountValue)
+                        }
+                        onChange={(e) => {
+                          const parsed = parseThousands(e.target.value);
                           handleItemChange(
                             item.id,
                             "discountValue",
-                            Number(e.target.value)
-                          )
-                        }
+                            parsed === "" ? 0 : parsed
+                          );
+                        }}
+                        placeholder="0"
                         className="block w-full rounded-r-xl border border-slate-200 bg-white px-2.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       />
                     </div>
