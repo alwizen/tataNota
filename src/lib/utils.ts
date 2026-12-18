@@ -62,22 +62,32 @@ export function formatInvoiceToTxt(
     return ' '.repeat(leftPad) + s;
   };
 
-  if (client?.name) lines.push(centerText(client.name, lineWidth));
-  if (client?.address) lines.push(centerText(client.address, lineWidth));
-  if (client?.phone) lines.push(centerText(`Tel: ${client.phone}`, lineWidth));
+  const pushCenteredWrapped = (text: string, w: number) => {
+    wrapText(text, w).forEach((l) => lines.push(centerText(l, w)));
+  };
+
+  const formatTwoCol = (left: string, right: string, w: number) => {
+    const gap = w - left.length - right.length;
+    if (gap >= 1) {
+      return left + ' '.repeat(gap) + right;
+    }
+    return `${left}\n${padLeft(right, w)}`;
+  };
+
+  if (client?.name) pushCenteredWrapped(client.name, lineWidth);
+  if (client?.address) pushCenteredWrapped(client.address, lineWidth);
+  if (client?.phone) pushCenteredWrapped(`Tel: ${client.phone}`, lineWidth);
   lines.push('-'.repeat(lineWidth));
   lines.push(`No: ${invoice?.invoiceNumber || ''}`);
   lines.push(`Tanggal: ${invoice?.date || ''}`);
   if (invoice?.dueDate) lines.push(`Jatuh Tempo: ${invoice.dueDate}`);
   if (invoice?.customerName) lines.push(`Kepada: ${invoice.customerName}`);
-  if (invoice?.customerAddress) lines.push(invoice.customerAddress);
+  if (invoice?.customerAddress) {
+    wrapText(invoice.customerAddress, lineWidth).forEach((l) => lines.push(l));
+  }
   lines.push('-'.repeat(lineWidth));
 
-  // Items
-  // Reserve some width on the right for price/total summary, keep most for name wrapping
-  const reserveRight = 16;
-  const nameW = Math.max(10, lineWidth - reserveRight);
-
+  // Items — item name gets the full lineWidth because qty/price/total is on the next line
   const computeItemTotal = (it: InvoiceItem) => {
     const sub = (it.qty || 0) * Number(it.price || 0);
     const disc = it.discountType === 'percentage'
@@ -88,27 +98,30 @@ export function formatInvoiceToTxt(
 
   (invoice?.items || []).forEach((it: InvoiceItem) => {
     const name = (it.itemName || it.name || '').replace(/\s+/g, ' ').trim() || '-';
-    const wrapped = wrapText(name, nameW);
-    // push wrapped name lines
+    const wrapped = wrapText(name, lineWidth);
     wrapped.forEach((l) => lines.push(l));
 
     const qty = String(it.qty || '');
     const price = formatNoSpace(Number(it.price || 0));
     const total = formatNoSpace(computeItemTotal(it));
-    const summary = `${qty} x ${price} = ${total}`;
-    // Place summary right-aligned across the full line width so alignment matches preview
-    lines.push(padLeft(summary, lineWidth));
-    lines.push('');
+    lines.push(formatTwoCol(`${qty} x ${price}`, total, lineWidth));
+    if (it.discountValue && it.discountValue > 0) {
+      const discLabel =
+        it.discountType === 'percentage'
+          ? `${it.discountValue}%`
+          : formatNoSpace(it.discountValue);
+      lines.push(`  Diskon: ${discLabel}`);
+    }
   });
 
   lines.push('-'.repeat(lineWidth));
   if (typeof invoice?.subtotal !== 'undefined') {
-    lines.push(padLeft(`Subtotal: ${formatNoSpace(invoice.subtotal || 0)}`, lineWidth));
+    lines.push(formatTwoCol('Subtotal', formatNoSpace(invoice.subtotal || 0), lineWidth));
   }
   if (invoice?.usePpn) {
-    lines.push(padLeft(`PPN (11%): ${formatNoSpace(invoice.ppnAmount || 0)}`, lineWidth));
+    lines.push(formatTwoCol('PPN (11%)', formatNoSpace(invoice.ppnAmount || 0), lineWidth));
   }
-  lines.push(padLeft(`Total: ${formatNoSpace(invoice?.grandTotal || invoice?.total || 0)}`, lineWidth));
+  lines.push(formatTwoCol('Total', formatNoSpace(invoice?.grandTotal || invoice?.total || 0), lineWidth));
 
   lines.push('');
   if (invoice?.notes) {
