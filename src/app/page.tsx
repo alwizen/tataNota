@@ -281,7 +281,7 @@ export default function LandingPage() {
                       CV Maju Karya Bersama
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Jl. Sudirman No. 48, Bandung · 0812-3456-7890
+                      Jl. Otto Iskandardinata, Pekalongan · 0812-xxxx-xxxx
                     </p>
                   </div>
                 </div>
