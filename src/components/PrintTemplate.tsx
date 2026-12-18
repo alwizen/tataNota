@@ -3,13 +3,19 @@
 import React, { useMemo } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { compileVisualTemplate } from "@/lib/templateBuilder";
-import type { Client, Invoice, InvoiceItem, LayoutTemplateDoc } from "@/types";
+import type {
+  Client,
+  Invoice,
+  InvoiceItem,
+  LayoutFormatType,
+  LayoutTemplateDoc,
+} from "@/types";
 
 interface PrintTemplateProps {
   invoice: Invoice | null;
   client: Client | null;
   layout: LayoutTemplateDoc | null;
-  mode: "A4_half_page" | "thermal_58mm";
+  mode: LayoutFormatType;
 }
 
 // Executive compact A4 default template
@@ -477,6 +483,95 @@ p { margin: 2px 0; }
 .paper { width: 100%; max-width: 58mm; box-sizing: border-box; }
 `;
 
+const DEFAULT_THERMAL_80_HTML = `
+<div class="thermal-container thermal-80">
+  <div class="center">
+    {{#if logo}}
+      <img src="{{logo}}" class="logo" />
+    {{/if}}
+    <h2 class="bold">{{clientName}}</h2>
+    <p>{{clientAddress}}</p>
+    <p>{{clientPhone}}</p>
+  </div>
+  
+  <div class="divider">================================================</div>
+  
+  <p>Tagihan : {{invoiceNumber}}</p>
+  <p>Tanggal : {{date}}</p>
+  {{#if dueDate}}<p>Tempo   : {{dueDate}}</p>{{/if}}
+  {{#if customerName}}<p>Cust    : {{customerName}}</p>{{/if}}
+  
+  <div class="divider">------------------------------------------------</div>
+
+  <table class="items">
+    {{items_html}}
+  </table>
+  
+  <div class="divider">------------------------------------------------</div>
+  
+  <table class="totals">
+    <tr>
+      <td>Subtotal</td>
+      <td class="right">{{subtotal}}</td>
+    </tr>
+    {{#if usePpn}}
+    <tr>
+      <td>PPN(11%)</td>
+      <td class="right">{{ppnAmount}}</td>
+    </tr>
+    {{/if}}
+    <tr class="bold">
+      <td>Total</td>
+      <td class="right">{{grandTotal}}</td>
+    </tr>
+  </table>
+
+  {{#if isPaid}}<div class="stamp-lunas-thermal">*** LUNAS ***</div>{{/if}}
+  
+  <div class="center footer-block">
+    <p>{{notes}}</p>
+    <p>Terima Kasih!</p>
+  </div>
+</div>
+`;
+
+const DEFAULT_THERMAL_80_CSS = `
+@page {
+  size: 80mm auto;
+  margin: 0;
+}
+.thermal-container {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  width: 100%;
+  max-width: 80mm;
+  padding: 5mm;
+  box-sizing: border-box;
+  color: #000;
+  line-height: 1.3;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.center { text-align: center; }
+.logo { max-width: 52mm; max-height: 22mm; margin-bottom: 6px; filter: grayscale(100%); }
+h2 { margin: 5px 0; font-size: 15px; text-transform: uppercase; }
+p { margin: 2px 0; }
+.footer-block { margin-top: 20px; }
+.footer-block p { margin: 4px 0; }
+.divider { margin: 6px 0; font-size: 10px; overflow: hidden; white-space: nowrap; }
+.items { width: 100%; font-size: 13px; border-spacing: 0; }
+.items td { padding: 2.5px 0; vertical-align: top; }
+.right { text-align: right; white-space: nowrap; }
+.totals { width: 100%; border-spacing: 0; margin-top: 6px; margin-bottom: 12px; }
+.totals td { padding: 2.5px 0; }
+.bold { font-weight: bold; }
+.stamp-lunas-thermal { text-align: center; font-size: 15px; font-weight: bold; border-top: 2px dashed #000; border-bottom: 2px dashed #000; margin: 12px 0; padding: 6px 0; }
+
+/* Responsive helpers for thermal 80mm */
+.paper-wrapper { width: 100%; display: flex; justify-content: center; }
+.paper { width: 100%; max-width: 80mm; box-sizing: border-box; }
+`;
+
 function formatDateIndonesian(isoDate?: string): string {
   if (!isoDate) return "";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
@@ -500,17 +595,27 @@ export function PrintTemplate({
   layout,
   mode,
 }: PrintTemplateProps) {
+  const isThermal = mode === "thermal_58mm" || mode === "thermal_80mm";
+
   const resolvedTemplate = useMemo(() => {
     if (layout?.visualConfig?.blocks?.length) {
       return compileVisualTemplate(layout.visualConfig, mode);
     }
+    const defaultHtml =
+      mode === "thermal_80mm"
+        ? DEFAULT_THERMAL_80_HTML
+        : mode === "thermal_58mm"
+          ? DEFAULT_THERMAL_HTML
+          : DEFAULT_A4_HTML;
+    const defaultCss =
+      mode === "thermal_80mm"
+        ? DEFAULT_THERMAL_80_CSS
+        : mode === "thermal_58mm"
+          ? DEFAULT_THERMAL_CSS
+          : DEFAULT_A4_CSS;
     return {
-      templateHtml:
-        layout?.templateHtml ||
-        (mode === "thermal_58mm" ? DEFAULT_THERMAL_HTML : DEFAULT_A4_HTML),
-      templateCss:
-        layout?.templateCss ||
-        (mode === "thermal_58mm" ? DEFAULT_THERMAL_CSS : DEFAULT_A4_CSS),
+      templateHtml: layout?.templateHtml || defaultHtml,
+      templateCss: layout?.templateCss || defaultCss,
     };
   }, [layout, mode]);
 
@@ -534,7 +639,7 @@ export function PrintTemplate({
     let itemsHtml = "";
     let itemsHtmlNumbered = "";
 
-    if (mode === "thermal_58mm") {
+    if (isThermal) {
       invoice.items.forEach((item: InvoiceItem) => {
         itemsHtml += `
           <tr><td colspan="2">${item.itemName}</td></tr>
@@ -652,7 +757,7 @@ export function PrintTemplate({
     });
 
     return html;
-  }, [invoice, client, finalHtmlTemplate, mode]);
+  }, [invoice, client, finalHtmlTemplate, isThermal]);
 
   return (
     <>

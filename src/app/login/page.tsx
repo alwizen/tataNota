@@ -111,7 +111,7 @@ export default function LoginPage() {
 
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">
                   Dirancang untuk operasional harian multi-klien — dari cetak
-                  kertas A4 hingga printer kasir thermal 58mm langsung dari
+                  kertas A4 hingga printer kasir thermal 57mm &amp; 80mm langsung dari
                   perangkat Anda.
                 </p>
               </div>
@@ -123,7 +123,7 @@ export default function LoginPage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-white">
-                      Cetak A4 & Resi Thermal 58mm
+                      Cetak A4 &amp; Resi Thermal 57mm / 80mm
                     </p>
                     <p className="text-xs text-slate-300">
                       Dukung template kustom, Bluetooth thermal, dan ekspor TXT.

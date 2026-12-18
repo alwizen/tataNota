@@ -1,6 +1,7 @@
 import type {
   Client,
   Invoice,
+  LayoutFormatType,
   TemplateBlock,
   TemplateBlockType,
   VisualTemplateConfig,
@@ -490,9 +491,11 @@ function sanitizeColor(color?: string): string {
 
 export function compileVisualTemplate(
   config: VisualTemplateConfig,
-  type: "A4_half_page" | "thermal_58mm"
+  type: LayoutFormatType
 ): { templateHtml: string; templateCss: string } {
-  const isThermal = type === "thermal_58mm";
+  const isThermal = type === "thermal_58mm" || type === "thermal_80mm";
+  const isThermal80 = type === "thermal_80mm";
+  const thermalWidth = isThermal80 ? "80mm" : "58mm";
   const accent = sanitizeColor(config.accentColor);
 
   const fontStack =
@@ -504,10 +507,16 @@ export function compileVisualTemplate(
 
   const baseFontPx = isThermal
     ? config.fontSize === "lg"
-      ? 13
+      ? isThermal80
+        ? 14
+        : 13
       : config.fontSize === "sm"
-        ? 11
-        : 12
+        ? isThermal80
+          ? 12
+          : 11
+        : isThermal80
+          ? 13
+          : 12
     : config.fontSize === "lg"
       ? 13.5
       : config.fontSize === "sm"
@@ -770,7 +779,7 @@ export function compileVisualTemplate(
 ${
   isThermal
     ? `@page {
-  size: 58mm auto;
+  size: ${thermalWidth} auto;
   margin: 0;
 }`
     : `@page {
@@ -808,8 +817,8 @@ ${
   margin-bottom: 14px;
 }
 .vb-thermal {
-  max-width: 58mm;
-  padding: 4mm;
+  max-width: ${thermalWidth};
+  padding: ${isThermal80 ? "5mm" : "4mm"};
 }
 .vb-left { text-align: left; }
 .vb-center { text-align: center; }
@@ -836,8 +845,8 @@ ${
   gap: 5px;
 }
 .vb-logo {
-  max-width: ${isThermal ? "34mm" : "68px"};
-  max-height: ${isThermal ? "18mm" : "52px"};
+  max-width: ${isThermal ? (isThermal80 ? "48mm" : "34mm") : "68px"};
+  max-height: ${isThermal ? (isThermal80 ? "22mm" : "18mm") : "52px"};
   object-fit: contain;
   ${isThermal ? "filter: grayscale(100%);" : ""}
 }
@@ -1150,7 +1159,7 @@ ${
   margin: 0;
 }
 .paper-wrapper { width: 100%; display: flex; justify-content: center; }
-.paper { width: 100%; max-width: ${isThermal ? "58mm" : "210mm"}; box-sizing: border-box; }
+.paper { width: 100%; max-width: ${isThermal ? thermalWidth : "210mm"}; box-sizing: border-box; }
 .paper img { max-width: 100%; height: auto; }
 `.trim();
 

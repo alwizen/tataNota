@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "TataNota — Kelola Tagihan & Invoice",
     short_name: "TataNota",
     description:
-      "Aplikasi pembuat dan pengelola tagihan modern untuk multi-klien dengan cetak A4 & thermal 58mm.",
+      "Aplikasi pembuat dan pengelola tagihan modern untuk multi-klien dengan cetak A4 serta thermal 57mm & 80mm.",
     start_url: "/dashboard",
     scope: "/",
     id: "/",

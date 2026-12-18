@@ -87,11 +87,13 @@ export interface VisualTemplateConfig {
   blocks: TemplateBlock[];
 }
 
+export type LayoutFormatType = "A4_half_page" | "thermal_58mm" | "thermal_80mm";
+
 export interface LayoutTemplateDoc {
   id: string;
   userId?: string;
   name: string;
-  type: "A4_half_page" | "thermal_58mm";
+  type: LayoutFormatType;
   templateHtml: string;
   templateCss: string;
   visualConfig?: VisualTemplateConfig;

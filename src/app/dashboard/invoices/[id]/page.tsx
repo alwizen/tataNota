@@ -36,7 +36,7 @@ import {
   supportsWebBluetooth,
 } from "@/lib/thermalPrint";
 import PrinterMenu from "@/components/PrinterMenu";
-import type { PrinterDevice } from "@/types";
+import type { LayoutFormatType, PrinterDevice } from "@/types";
 
 export default function InvoicePrintPreview() {
   const params = useParams();
@@ -49,17 +49,28 @@ export default function InvoicePrintPreview() {
     [invoices, invoiceId]
   );
   const client = invoice ? clientsMap[invoice.clientId] || null : null;
-  const layout = client?.defaultLayoutId
-    ? layoutsMap[client.defaultLayoutId] || null
-    : null;
+  const systemDefaultMode: LayoutFormatType | null =
+    client?.defaultLayoutId === "__sys_thermal_80mm__"
+      ? "thermal_80mm"
+      : client?.defaultLayoutId === "__sys_thermal_58mm__"
+        ? "thermal_58mm"
+        : client?.defaultLayoutId === "__sys_a4__"
+          ? "A4_half_page"
+          : null;
 
-  const [overrideConfig, setOverrideConfig] = useState<
-    "A4_half_page" | "thermal_58mm" | null
-  >(null);
-  const printConfig: "A4_half_page" | "thermal_58mm" =
-    overrideConfig ?? layout?.type ?? "A4_half_page";
-  const setPrintConfig = (mode: "A4_half_page" | "thermal_58mm") =>
-    setOverrideConfig(mode);
+  const layout =
+    client?.defaultLayoutId && !systemDefaultMode
+      ? layoutsMap[client.defaultLayoutId] || null
+      : null;
+
+  const [overrideConfig, setOverrideConfig] =
+    useState<LayoutFormatType | null>(null);
+  const printConfig: LayoutFormatType =
+    overrideConfig ?? layout?.type ?? systemDefaultMode ?? "A4_half_page";
+  const setPrintConfig = (mode: LayoutFormatType) => setOverrideConfig(mode);
+  const isThermalMode =
+    printConfig === "thermal_58mm" || printConfig === "thermal_80mm";
+  const thermalSizeLabel = printConfig === "thermal_80mm" ? "80mm" : "57mm";
 
   const [selectedPrinter, setSelectedPrinter] = useState<PrinterDevice | null>(
     null
@@ -96,7 +107,7 @@ export default function InvoicePrintPreview() {
     formatInvoiceToTxt(
       invoice,
       client,
-      printConfig === "thermal_58mm" ? 32 : 48
+      printConfig === "thermal_80mm" ? 48 : 32
     );
 
   const downloadTxtFile = (txt: string) => {
@@ -113,9 +124,9 @@ export default function InvoicePrintPreview() {
 
   const handlePrintThermalViaNativeDialog = () => {
     setShowIosThermalSheet(false);
-    if (printConfig !== "thermal_58mm") {
+    if (!isThermalMode) {
       setPrintConfig("thermal_58mm");
-      // Wait for React to switch preview to 58mm before opening print dialog
+      // Wait for React to switch preview to thermal before opening print dialog
       setTimeout(() => {
         handlePrint();
       }, 150);
@@ -310,7 +321,19 @@ export default function InvoicePrintPreview() {
                 }`}
               >
                 <Receipt className="h-3.5 w-3.5" />
-                Thermal 58mm
+                Thermal 57mm
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrintConfig("thermal_80mm")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  printConfig === "thermal_80mm"
+                    ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <Receipt className="h-3.5 w-3.5" />
+                Thermal 80mm
               </button>
             </div>
 
@@ -436,8 +459,13 @@ export default function InvoicePrintPreview() {
             style={{
               padding: 0,
               width: "100%",
-              maxWidth: printConfig === "thermal_58mm" ? "58mm" : "210mm",
-              minHeight: printConfig === "thermal_58mm" ? "100mm" : "297mm",
+              maxWidth:
+                printConfig === "thermal_58mm"
+                  ? "58mm"
+                  : printConfig === "thermal_80mm"
+                    ? "80mm"
+                    : "210mm",
+              minHeight: isThermalMode ? "100mm" : "297mm",
             }}
           >
             <div
@@ -493,10 +521,11 @@ export default function InvoicePrintPreview() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold">
-                    Cetak via Printer iOS / AirPrint (58mm)
+                    Cetak via Printer iOS / AirPrint ({thermalSizeLabel})
                   </p>
                   <p className="text-[11px] text-white/85">
-                    Langsung buka dialog cetak bawaan iOS dengan ukuran struk 58mm.
+                    Langsung buka dialog cetak bawaan iOS dengan ukuran struk{" "}
+                    {thermalSizeLabel}.
                   </p>
                 </div>
               </button>
@@ -533,7 +562,9 @@ export default function InvoicePrintPreview() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {copiedReceipt ? "Teks Struk Tersalin!" : "Salin Teks Struk 58mm"}
+                    {copiedReceipt
+                      ? "Teks Struk Tersalin!"
+                      : `Salin Teks Struk ${thermalSizeLabel}`}
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Tempel langsung di aplikasi printer kasir Anda.

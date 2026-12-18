@@ -34,6 +34,7 @@ import {
   Wand2,
 } from "lucide-react";
 import type {
+  LayoutFormatType,
   LayoutTemplateDoc,
   TemplateBlock,
   TemplateBlockType,
@@ -53,7 +54,7 @@ import { PrintTemplate } from "@/components/PrintTemplate";
 
 export interface InitialTemplateDraft {
   name: string;
-  type: "A4_half_page" | "thermal_58mm";
+  type: LayoutFormatType;
   visualConfig: VisualTemplateConfig;
 }
 
@@ -76,7 +77,7 @@ export function LayoutFormModal({
   const [loading, setLoading] = useState(false);
 
   const [name, setName] = useState("");
-  const [formatType, setFormatType] = useState<"A4_half_page" | "thermal_58mm">(
+  const [formatType, setFormatType] = useState<LayoutFormatType>(
     "A4_half_page"
   );
   const [config, setConfig] = useState<VisualTemplateConfig>(() =>
@@ -103,7 +104,7 @@ export function LayoutFormModal({
       } else {
         // Older HTML-only template: load matching visual preset so user can upgrade cleanly
         const preset =
-          docType === "thermal_58mm"
+          docType === "thermal_58mm" || docType === "thermal_80mm"
             ? getPresetConfig("thermal_compact")
             : getPresetConfig("a4_modern");
         setConfig(preset);
@@ -154,25 +155,33 @@ export function LayoutFormModal({
 
   if (!isOpen) return null;
 
-  const handleFormatChange = (nextType: "A4_half_page" | "thermal_58mm") => {
+  const isThermalFormat =
+    formatType === "thermal_58mm" || formatType === "thermal_80mm";
+
+  const handleFormatChange = (nextType: LayoutFormatType) => {
+    const wasThermal =
+      formatType === "thermal_58mm" || formatType === "thermal_80mm";
+    const willBeThermal =
+      nextType === "thermal_58mm" || nextType === "thermal_80mm";
     setFormatType(nextType);
-    if (!layoutToEdit) {
-      const preset =
-        nextType === "thermal_58mm"
-          ? getPresetConfig("thermal_compact")
-          : getPresetConfig("a4_modern");
+    if (!layoutToEdit && wasThermal !== willBeThermal) {
+      const preset = willBeThermal
+        ? getPresetConfig("thermal_compact")
+        : getPresetConfig("a4_modern");
       setConfig(preset);
       setExpandedBlockId(preset.blocks[0]?.id || null);
     }
   };
 
   const applyPreset = (
-    presetKey: "a4_modern" | "a4_receipt" | "thermal_compact"
+    presetKey: "a4_modern" | "a4_receipt" | "thermal_compact",
+    targetFormat?: LayoutFormatType
   ) => {
     const nextConfig = getPresetConfig(presetKey);
     setConfig(nextConfig);
     setFormatType(
-      presetKey === "thermal_compact" ? "thermal_58mm" : "A4_half_page"
+      targetFormat ??
+        (presetKey === "thermal_compact" ? "thermal_58mm" : "A4_half_page")
     );
     setExpandedBlockId(nextConfig.blocks[0]?.id || null);
   };
@@ -574,10 +583,11 @@ export function LayoutFormModal({
         );
 
       case "items":
-        return formatType === "thermal_58mm" ? (
+        return isThermalFormat ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pada format Thermal 58mm, daftar barang otomatis tampil ringkas (nama
-            barang di atas, qty × harga = total di bawah).
+            Pada format Thermal {formatType === "thermal_80mm" ? "80mm" : "57mm"},
+            daftar barang otomatis tampil ringkas (nama barang di atas, qty ×
+            harga dan subtotal di bawah).
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -1058,30 +1068,42 @@ export function LayoutFormModal({
                   <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
                     Ukuran Kertas
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => handleFormatChange("A4_half_page")}
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${
                         formatType === "A4_half_page"
                           ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
-                      <FileText className="h-4 w-4" />
-                      A4 Standar
+                      <FileText className="h-3.5 w-3.5 shrink-0" />
+                      A4
                     </button>
                     <button
                       type="button"
                       onClick={() => handleFormatChange("thermal_58mm")}
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${
                         formatType === "thermal_58mm"
                           ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
-                      <Receipt className="h-4 w-4" />
-                      Thermal 58mm
+                      <Receipt className="h-3.5 w-3.5 shrink-0" />
+                      Thermal 57mm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFormatChange("thermal_80mm")}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${
+                        formatType === "thermal_80mm"
+                          ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      }`}
+                    >
+                      <Receipt className="h-3.5 w-3.5 shrink-0" />
+                      Thermal 80mm
                     </button>
                   </div>
                 </div>
@@ -1109,10 +1131,21 @@ export function LayoutFormModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => applyPreset("thermal_compact")}
+                      onClick={() =>
+                        applyPreset("thermal_compact", "thermal_58mm")
+                      }
                       className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
-                      Struk Kasir 58mm
+                      Struk Kasir 57mm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyPreset("thermal_compact", "thermal_80mm")
+                      }
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      Struk Kasir 80mm
                     </button>
                   </div>
                 </div>
@@ -1394,7 +1427,11 @@ export function LayoutFormModal({
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <span>Pratinjau Langsung</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    {formatType === "thermal_58mm" ? "Thermal 58mm" : "A4"}
+                    {formatType === "thermal_80mm"
+                      ? "Thermal 80mm"
+                      : formatType === "thermal_58mm"
+                        ? "Thermal 57mm"
+                        : "A4"}
                   </span>
                 </div>
 
@@ -1423,7 +1460,11 @@ export function LayoutFormModal({
                     style={{
                       width: "100%",
                       maxWidth:
-                        formatType === "thermal_58mm" ? "58mm" : "620px",
+                        formatType === "thermal_58mm"
+                          ? "58mm"
+                          : formatType === "thermal_80mm"
+                            ? "80mm"
+                            : "620px",
                     }}
                   >
                     <PrintTemplate

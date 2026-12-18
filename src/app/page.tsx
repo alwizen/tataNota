@@ -26,9 +26,9 @@ import {
 
 const FEATURES = [
   {
-    title: "Cetak A4 & Struk Thermal 58mm",
+    title: "Cetak A4 & Struk Thermal 57mm / 80mm",
     description:
-      "Cetak PDF A4 yang rapi untuk keperluan kantor, atau kirim langsung ke printer kasir thermal 58mm lewat Bluetooth ESC/POS, AirPrint, dan Share iOS.",
+      "Cetak PDF A4 yang rapi untuk keperluan kantor, atau kirim langsung ke printer kasir thermal 57mm & 80mm lewat Bluetooth ESC/POS, AirPrint, dan Share iOS.",
     icon: Printer,
     accent: "bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400",
   },
@@ -89,7 +89,7 @@ const STEPS = [
     step: "03",
     title: "Cetak A4, Thermal, atau Bagikan",
     description:
-      "Pratinjau langsung hasil nota, lalu simpan sebagai PDF A4 profesional atau cetak langsung ke printer thermal 58mm.",
+      "Pratinjau langsung hasil nota, lalu simpan sebagai PDF A4 profesional atau cetak langsung ke printer thermal 57mm maupun 80mm.",
   },
 ];
 
@@ -197,7 +197,7 @@ export default function LandingPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-pink-200/80 bg-pink-50/90 px-3.5 py-1.5 text-xs font-semibold text-pink-700 shadow-2xs dark:border-pink-500/25 dark:bg-pink-500/10 dark:text-pink-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Invoice A4 &amp; Thermal 58mm · Siap Dipasang (PWA)
+              Invoice A4 &amp; Thermal 57/80mm · Siap Dipasang (PWA)
             </div>
 
             <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl sm:leading-[1.12]">
@@ -211,7 +211,7 @@ export default function LandingPage() {
               TataNota membantu UMKM, bengkel, toko, dan freelancer mengelola
               banyak klien, menyusun template nota secara drag &amp; drop tanpa
               koding, serta mencetak langsung ke PDF A4 maupun printer thermal
-              58mm.
+              57mm maupun 80mm.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -274,7 +274,7 @@ export default function LandingPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-600 text-xs font-extrabold text-white shadow-xs">
-                    S8
+                    👋
                   </div>
                   <div>
                     <p className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -302,7 +302,7 @@ export default function LandingPage() {
                     Ditagihkan Kepada
                   </span>
                   <span className="font-bold text-slate-900 dark:text-white">
-                    PT Patra Logistik
+                    PT Mencari Cinta Sejati
                   </span>
                 </div>
                 <div className="text-right">
@@ -366,7 +366,7 @@ export default function LandingPage() {
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 text-[11px] dark:border-slate-800">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
                   <Receipt className="h-3.5 w-3.5 text-pink-600 dark:text-pink-400" />
-                  Siap cetak A4 &amp; Thermal 58mm
+                  Siap cetak A4, Thermal 57mm &amp; 80mm
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-0.5 font-semibold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
                   <Bluetooth className="h-3 w-3" />
@@ -387,10 +387,10 @@ export default function LandingPage() {
             </div>
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-white">
-                A4 &amp; Thermal 58mm
+                A4, 57mm &amp; 80mm
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                2 format cetak siap pakai
+                3 format cetak siap pakai
               </p>
             </div>
           </div>

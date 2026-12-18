@@ -89,7 +89,7 @@ export default function DashboardPage() {
     {
       name: "Template Cetak",
       value: statsData.layouts.toString(),
-      sub: "+ 2 bawaan sistem (A4 & 58mm)",
+      sub: "+ 3 bawaan sistem (A4, 57mm & 80mm)",
       icon: LayoutTemplate,
       iconBg:
         "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",

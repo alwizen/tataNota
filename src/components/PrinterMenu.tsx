@@ -70,7 +70,7 @@ export default function PrinterMenu({
   const scanPrinter = async () => {
     if (!hasBluetooth) {
       alert(
-        "Browser ini belum mendukung Web Bluetooth. Di iOS, klik tombol 'Thermal Langsung' untuk mencetak langsung via Share App Printer atau AirPrint 58mm, atau buka TataNota lewat browser Bluefy untuk cetak Bluetooth langsung."
+        "Browser ini belum mendukung Web Bluetooth. Di iOS, klik tombol 'Thermal Langsung' untuk mencetak langsung via Share App Printer atau AirPrint 57mm/80mm, atau buka TataNota lewat browser Bluefy untuk cetak Bluetooth langsung."
       );
       return;
     }
@@ -143,7 +143,7 @@ export default function PrinterMenu({
               Safari iOS membatasi akses Web Bluetooth langsung. Klik tombol{" "}
               <strong>Thermal Langsung</strong> untuk langsung mengirim ke{" "}
               <strong>App Printer Thermal</strong> lewat Share iOS atau mencetak
-              lewat <strong>AirPrint 58mm</strong>. Jika ingin cetak Bluetooth
+              lewat <strong>AirPrint 57mm / 80mm</strong>. Jika ingin cetak Bluetooth
               ESC/POS langsung dalam 1 klik di iOS, buka TataNota menggunakan
               browser gratis <strong>Bluefy</strong> di App Store.
             </p>
@@ -154,7 +154,7 @@ export default function PrinterMenu({
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Bluetooth className="h-3.5 w-3.5" />
             Web Bluetooth ESC/POS aktif — siap cetak langsung ke printer thermal
-            58mm.
+            57mm &amp; 80mm.
           </span>
           <button
             type="button"

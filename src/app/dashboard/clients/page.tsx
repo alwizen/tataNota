@@ -168,9 +168,17 @@ export default function ClientsPage() {
             {/* Mobile Card List */}
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80 md:hidden">
               {filteredClients.map((client) => {
-                const templateLabel = client.defaultLayoutId
-                  ? layoutsMap[client.defaultLayoutId]?.name || "Template Kustom"
-                  : "Default Sistem";
+                const templateLabel =
+                  client.defaultLayoutId === "__sys_thermal_80mm__"
+                    ? "Bawaan: Thermal 80mm"
+                    : client.defaultLayoutId === "__sys_thermal_58mm__"
+                      ? "Bawaan: Thermal 57mm"
+                      : client.defaultLayoutId === "__sys_a4__"
+                        ? "Bawaan: Standar A4"
+                        : client.defaultLayoutId
+                          ? layoutsMap[client.defaultLayoutId]?.name ||
+                            "Template Kustom"
+                          : "Default Sistem";
 
                 return (
                   <div key={client.id} className="p-4 space-y-3">
@@ -271,9 +279,17 @@ export default function ClientsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900">
                   {filteredClients.map((client) => {
-                    const templateLabel = client.defaultLayoutId
-                      ? layoutsMap[client.defaultLayoutId]?.name || "Template Kustom"
-                      : "Default Sistem";
+                    const templateLabel =
+                      client.defaultLayoutId === "__sys_thermal_80mm__"
+                        ? "Bawaan: Thermal 80mm"
+                        : client.defaultLayoutId === "__sys_thermal_58mm__"
+                          ? "Bawaan: Thermal 57mm"
+                          : client.defaultLayoutId === "__sys_a4__"
+                            ? "Bawaan: Standar A4"
+                            : client.defaultLayoutId
+                              ? layoutsMap[client.defaultLayoutId]?.name ||
+                                "Template Kustom"
+                              : "Default Sistem";
 
                     return (
                       <tr

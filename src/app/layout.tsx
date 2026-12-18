@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     template: "%s | TataNota",
   },
   description:
-    "Aplikasi pembuat dan pengelola invoice modern untuk multi-klien dengan cetak A4 & thermal 58mm.",
+    "Aplikasi pembuat dan pengelola invoice modern untuk multi-klien dengan cetak A4 serta thermal 57mm & 80mm.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -16,13 +17,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-slate-950">
-        <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-lg ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
-          <img src="/fav.svg" alt="TataNota" className="h-10 w-10 object-contain" />
-          <span className="absolute -inset-1 rounded-[20px] border-2 border-pink-500/30 border-t-pink-500 animate-spin" />
-        </div>
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-slate-950">
+        <Loader2 className="h-8 w-8 animate-spin text-pink-600 dark:text-pink-400" />
         <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-          Menyiapkan ruang kerja...
+          Memuat...
         </p>
       </div>
     );

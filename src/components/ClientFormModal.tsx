@@ -229,11 +229,23 @@ export function ClientFormModal({
                 defaultValue={clientToEdit?.defaultLayoutId || ""}
                 className={inputClass}
               >
-                <option value="">Default Sistem (A4 / Thermal)</option>
+                <option value="">Default Sistem (Standar A4)</option>
+                <option value="__sys_a4__">Bawaan: Standar A4</option>
+                <option value="__sys_thermal_58mm__">
+                  Bawaan: Resi Thermal 57mm
+                </option>
+                <option value="__sys_thermal_80mm__">
+                  Bawaan: Resi Thermal 80mm
+                </option>
                 {layouts.map((layout) => (
                   <option key={layout.id} value={layout.id}>
                     {layout.name} (
-                    {layout.type === "thermal_58mm" ? "Thermal 58mm" : "A4"})
+                    {layout.type === "thermal_80mm"
+                      ? "Thermal 80mm"
+                      : layout.type === "thermal_58mm"
+                        ? "Thermal 57mm"
+                        : "A4"}
+                    )
                   </option>
                 ))}
               </select>
