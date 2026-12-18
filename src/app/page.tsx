@@ -299,7 +299,7 @@ export default function LandingPage() {
               <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] dark:border-slate-800 dark:bg-slate-800/60">
                 <div>
                   <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                    Ditagihkan Kepada
+                    Kepada
                   </span>
                   <span className="font-bold text-slate-900 dark:text-white">
                     PT Mencari Cinta Sejati

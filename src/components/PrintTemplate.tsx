@@ -38,7 +38,7 @@ const DEFAULT_A4_HTML = `
 
   <div class="a4-meta-card">
     <div class="a4-bill-to">
-      <div class="a4-kicker">Ditagihkan Kepada</div>
+      <div class="a4-kicker">Kepada</div>
       {{#if customerName}}
         <div class="a4-customer-name">{{customerName}}</div>
         {{#if customerAddress}}<div class="a4-customer-addr">{{customerAddress}}</div>{{/if}}

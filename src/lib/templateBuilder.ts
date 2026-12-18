@@ -427,7 +427,7 @@ export function getPresetConfig(
         visible: true,
         invoiceNoLabel: "No. Tagihan",
         dateLabel: "Tanggal",
-        customerLabel: "Ditagihkan Kepada",
+        customerLabel: "Kepada",
       },
       {
         id: "items-1",
@@ -531,8 +531,8 @@ export function compileVisualTemplate(
   );
   const watermarkHtml = watermarkBlock
     ? `{{#if isPaid}}<div class="vb-stamp-watermark">${escapeHtml(
-        watermarkBlock.stampText || "LUNAS"
-      )}</div>{{/if}}`
+      watermarkBlock.stampText || "LUNAS"
+    )}</div>{{/if}}`
     : "";
   const hasVisibleItemsBlock = visibleBlocks.some((b) => b.type === "items");
 
@@ -549,20 +549,18 @@ export function compileVisualTemplate(
         const isCenter = isThermal || block.align === "center";
         return `
 <div class="vb-header ${isCenter ? "vb-header-center" : "vb-header-row"}">
-  ${
-    block.showLogo !== false
-      ? `{{#if logo}}<img src="{{logo}}" class="vb-logo" alt="Logo" />{{/if}}`
-      : ""
-  }
+  ${block.showLogo !== false
+            ? `{{#if logo}}<img src="{{logo}}" class="vb-logo" alt="Logo" />{{/if}}`
+            : ""
+          }
   <div class="vb-company">
     <h1>{{clientName}}</h1>
     ${block.tagline ? `<p class="vb-tagline">${formatUserText(block.tagline)}</p>` : ""}
     ${block.showAddress !== false ? `{{#if clientAddress}}<p class="vb-muted">{{clientAddress}}</p>{{/if}}` : ""}
-    ${
-      block.showContact !== false
-        ? `{{#if clientContact}}<p class="vb-muted">{{clientContact}}</p>{{/if}}`
-        : ""
-    }
+    ${block.showContact !== false
+            ? `{{#if clientContact}}<p class="vb-muted">{{clientContact}}</p>{{/if}}`
+            : ""
+          }
   </div>
 </div>
 ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
@@ -780,25 +778,23 @@ ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
 
   const blocksHtml = visibleBlocks.map(renderBlock).join("\n");
 
-  const templateHtml = `<div class="vb-root ${
-    isThermal ? "vb-thermal" : "vb-a4"
-  }">
+  const templateHtml = `<div class="vb-root ${isThermal ? "vb-thermal" : "vb-a4"
+    }">
   ${!hasVisibleItemsBlock ? watermarkHtml : ""}
   ${blocksHtml}
 </div>`;
 
   const templateCss = `
-${
-  isThermal
-    ? `@page {
+${isThermal
+      ? `@page {
   size: ${thermalWidth} auto;
   margin: 0;
 }`
-    : `@page {
+      : `@page {
   size: A4 portrait;
   margin: 10mm 12mm;
 }`
-}
+    }
 .vb-root {
   position: relative;
   font-family: ${fontStack};
