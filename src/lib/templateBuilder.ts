@@ -525,10 +525,16 @@ export function compileVisualTemplate(
 
   const visibleBlocks = config.blocks.filter((b) => b.visible);
 
-  // Separate watermark stamp so it overlays cleanly over container
+  // Separate watermark stamp so it overlays cleanly centered over the items table
   const watermarkBlock = visibleBlocks.find(
     (b) => b.type === "paid_stamp" && !isThermal && b.stampStyle !== "badge"
   );
+  const watermarkHtml = watermarkBlock
+    ? `{{#if isPaid}}<div class="vb-stamp-watermark">${escapeHtml(
+        watermarkBlock.stampText || "LUNAS"
+      )}</div>{{/if}}`
+    : "";
+  const hasVisibleItemsBlock = visibleBlocks.some((b) => b.type === "items");
 
   const renderBlock = (block: TemplateBlock): string => {
     const alignClass =
@@ -558,7 +564,8 @@ export function compileVisualTemplate(
         : ""
     }
   </div>
-</div>`;
+</div>
+${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
       }
 
       case "title":
@@ -622,20 +629,23 @@ export function compileVisualTemplate(
 </table>`;
         }
         return `
-<table class="vb-items-table">
-  <thead>
-    <tr>
-      <th class="col-no text-center">No</th>
-      <th>${escapeHtml(block.colDesc || "Deskripsi Barang / Jasa")}</th>
-      <th class="col-qty text-center">${escapeHtml(block.colQty || "Qty")}</th>
-      <th class="col-price text-right">${escapeHtml(block.colPrice || "Harga Satuan")}</th>
-      <th class="col-total text-right">${escapeHtml(block.colTotal || "Jumlah")}</th>
-    </tr>
-  </thead>
-  <tbody>
-    {{items_html_numbered}}
-  </tbody>
-</table>`;
+<div class="vb-items-wrap">
+  <table class="vb-items-table">
+    <thead>
+      <tr>
+        <th class="col-no text-center">No</th>
+        <th>${escapeHtml(block.colDesc || "Deskripsi Barang / Jasa")}</th>
+        <th class="col-qty text-center">${escapeHtml(block.colQty || "Qty")}</th>
+        <th class="col-price text-right">${escapeHtml(block.colPrice || "Harga Satuan")}</th>
+        <th class="col-total text-right">${escapeHtml(block.colTotal || "Jumlah")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{items_html_numbered}}
+    </tbody>
+  </table>
+  ${watermarkHtml}
+</div>`;
       }
 
       case "totals": {
@@ -752,6 +762,15 @@ export function compileVisualTemplate(
       }
 
       case "footer":
+        if (!isThermal) {
+          return `
+<div class="vb-footer-wrap">
+  <div class="vb-footer-bar"></div>
+  <div class="vb-footer ${alignClass}">
+    <p>${formatUserText(block.body || "Terima kasih!")}</p>
+  </div>
+</div>`;
+        }
         return `
 <div class="vb-footer ${alignClass}">
   <p>${formatUserText(block.body || "Terima kasih!")}</p>
@@ -759,19 +778,12 @@ export function compileVisualTemplate(
     }
   };
 
-  const watermarkHtml = watermarkBlock
-    ? `{{#if isPaid}}<div class="vb-stamp-watermark">${escapeHtml(
-        watermarkBlock.stampText || "LUNAS"
-      )}</div>{{/if}}`
-    : "";
-
   const blocksHtml = visibleBlocks.map(renderBlock).join("\n");
 
   const templateHtml = `<div class="vb-root ${
     isThermal ? "vb-thermal" : "vb-a4"
   }">
-  ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}
-  ${watermarkHtml}
+  ${!hasVisibleItemsBlock ? watermarkHtml : ""}
   ${blocksHtml}
 </div>`;
 
@@ -810,11 +822,11 @@ ${
   }
 }
 .vb-accent-bar {
-  height: 4px;
+  height: 2px;
   width: 100%;
   background: linear-gradient(90deg, ${accent} 0%, #db2777 65%, #ec4899 100%);
   border-radius: 2px;
-  margin-bottom: 14px;
+  margin-bottom: 22px;
 }
 .vb-thermal {
   max-width: ${thermalWidth};
@@ -974,10 +986,13 @@ ${
   margin: 2px 0;
   font-size: 0.92em;
 }
+.vb-items-wrap {
+  position: relative;
+  margin: 10px 0 12px 0;
+}
 .vb-items-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 10px 0 12px 0;
   border: 1px solid #e2e8f0;
 }
 .vb-items-table th {
@@ -1052,13 +1067,13 @@ ${
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-24deg);
-  font-size: 52px;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  font-size: 46px;
   font-weight: 900;
   letter-spacing: 0.14em;
-  color: rgba(16, 185, 129, 0.15);
-  border: 4px solid rgba(16, 185, 129, 0.18);
-  padding: 4px 20px;
+  color: rgba(16, 185, 129, 0.18);
+  border: 3.5px solid rgba(16, 185, 129, 0.24);
+  padding: 3px 18px;
   border-radius: 10px;
   pointer-events: none;
   z-index: 10;
@@ -1148,10 +1163,21 @@ ${
   font-size: 0.88em;
   font-weight: 700;
 }
+.vb-footer-wrap {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.vb-footer-bar {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
+  border-radius: 2px;
+  margin-bottom: 9px;
+}
 .vb-footer {
-  margin-top: ${isThermal ? "10px" : "auto"};
-  padding-top: ${isThermal ? "6px" : "10px"};
-  border-top: 1px ${isThermal ? "dashed #000" : "solid #e2e8f0"};
+  margin-top: ${isThermal ? "10px" : "0"};
+  padding-top: ${isThermal ? "6px" : "0"};
+  ${isThermal ? "border-top: 1px dashed #000;" : ""}
   font-size: 0.85em;
   color: ${isThermal ? "#000000" : "#64748b"};
 }

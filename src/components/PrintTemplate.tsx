@@ -21,9 +21,6 @@ interface PrintTemplateProps {
 // Executive compact A4 default template
 const DEFAULT_A4_HTML = `
 <div class="a4-sheet">
-  <div class="a4-accent-bar"></div>
-  {{#if isPaid}}<div class="a4-watermark">LUNAS</div>{{/if}}
-
   <div class="a4-header">
     <div class="a4-brand">
       {{#if logo}}
@@ -36,6 +33,8 @@ const DEFAULT_A4_HTML = `
       </div>
     </div>
   </div>
+
+  <div class="a4-accent-bar"></div>
 
   <div class="a4-meta-card">
     <div class="a4-bill-to">
@@ -69,20 +68,23 @@ const DEFAULT_A4_HTML = `
     </div>
   </div>
 
-  <table class="a4-items-table">
-    <thead>
-      <tr>
-        <th class="col-no text-center">No</th>
-        <th class="col-desc">Deskripsi</th>
-        <th class="col-qty text-center">Qty</th>
-        <th class="col-price text-right">Harga</th>
-        <th class="col-total text-right">Jumlah</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{items_html_numbered}}
-    </tbody>
-  </table>
+  <div class="a4-table-wrap">
+    <table class="a4-items-table">
+      <thead>
+        <tr>
+          <th class="col-no text-center">No</th>
+          <th class="col-desc">Deskripsi</th>
+          <th class="col-qty text-center">Qty</th>
+          <th class="col-price text-right">Harga</th>
+          <th class="col-total text-right">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{items_html_numbered}}
+      </tbody>
+    </table>
+    {{#if isPaid}}<div class="a4-watermark">LUNAS</div>{{/if}}
+  </div>
 
   <div class="a4-bottom">
     <div class="a4-notes-col">
@@ -112,9 +114,12 @@ const DEFAULT_A4_HTML = `
     </div>
   </div>
 
-  <div class="a4-footer">
-    <span>Terima kasih atas kepercayaan Anda.</span>
-    <span class="a4-footer-brand">{{clientName}}</span>
+  <div class="a4-footer-wrap">
+    <div class="a4-footer-bar"></div>
+    <div class="a4-footer">
+      <span>Terima kasih atas kepercayaan Anda.</span>
+      <span class="a4-footer-brand">{{clientName}}</span>
+    </div>
   </div>
 </div>
 `;
@@ -146,23 +151,27 @@ const DEFAULT_A4_CSS = `
   }
 }
 .a4-accent-bar {
-  height: 4px;
+  height: 2px;
   width: 100%;
   background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
   border-radius: 2px;
+  margin-bottom: 22px;
+}
+.a4-table-wrap {
+  position: relative;
   margin-bottom: 14px;
 }
 .a4-watermark {
   position: absolute;
-  top: 52%;
+  top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-24deg);
-  font-size: 54px;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  font-size: 46px;
   font-weight: 900;
   letter-spacing: 10px;
-  color: rgba(16, 185, 129, 0.14);
-  border: 4px solid rgba(16, 185, 129, 0.18);
-  padding: 4px 22px;
+  color: rgba(16, 185, 129, 0.18);
+  border: 3.5px solid rgba(16, 185, 129, 0.24);
+  padding: 3px 18px;
   border-radius: 10px;
   z-index: 5;
   pointer-events: none;
@@ -173,7 +182,7 @@ const DEFAULT_A4_CSS = `
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .a4-brand {
   display: flex;
@@ -287,7 +296,6 @@ const DEFAULT_A4_CSS = `
 .a4-items-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 14px;
   border: 1px solid #e2e8f0;
 }
 .a4-items-table thead th {
@@ -374,13 +382,21 @@ const DEFAULT_A4_CSS = `
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.a4-footer-wrap {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.a4-footer-bar {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
+  border-radius: 2px;
+  margin-bottom: 9px;
+}
 .a4-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #e2e8f0;
   font-size: 10px;
   color: #64748b;
 }
