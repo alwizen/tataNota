@@ -274,11 +274,11 @@ export default function LandingPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-600 text-xs font-extrabold text-white shadow-xs">
-                    MK
+                    S8
                   </div>
                   <div>
                     <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                      CV Maju Karya Bersama
+                      solu8i project
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Jl. Otto Iskandardinata, Pekalongan · 0812-xxxx-xxxx
