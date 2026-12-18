@@ -14,10 +14,11 @@ import {
   Download,
   Loader2,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 export default function LoginPage() {
-  const { user, signInWithGoogle, loading } = useAuth();
+  const { user, signInWithGoogle, loading, authError } = useAuth();
   const { canInstall, promptInstall } = usePwa();
   const router = useRouter();
   const [signingIn, setSigningIn] = useState(false);
@@ -181,6 +182,13 @@ export default function LoginPage() {
                   direktori klien.
                 </p>
               </div>
+
+              {authError && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 p-3.5 text-xs leading-relaxed text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+              )}
 
               <button
                 type="button"
