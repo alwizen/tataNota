@@ -127,7 +127,7 @@ const DEFAULT_A4_HTML = `
 const DEFAULT_A4_CSS = `
 @page {
   size: A4 portrait;
-  margin: 10mm 12mm;
+  margin: 16mm 14mm 12mm 14mm;
 }
 .a4-sheet {
   position: relative;
@@ -135,7 +135,7 @@ const DEFAULT_A4_CSS = `
   flex-direction: column;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   color: #1e293b;
-  padding: 22px 26px 20px 26px;
+  padding: 36px 28px 24px 28px;
   width: 100%;
   min-height: 274mm;
   box-sizing: border-box;
@@ -146,8 +146,8 @@ const DEFAULT_A4_CSS = `
 }
 @media print {
   .a4-sheet {
-    padding: 0;
-    min-height: 268mm;
+    padding: 4mm 0 0 0;
+    min-height: 264mm;
   }
 }
 .a4-accent-bar {
@@ -155,7 +155,7 @@ const DEFAULT_A4_CSS = `
   width: 100%;
   background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
   border-radius: 2px;
-  margin-bottom: 22px;
+  margin-bottom: 32px;
 }
 .a4-table-wrap {
   position: relative;
@@ -182,7 +182,7 @@ const DEFAULT_A4_CSS = `
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .a4-brand {
   display: flex;

@@ -16,6 +16,7 @@ import {
 import {
   Plus,
   Trash2,
+  Copy,
   Loader2,
   FileText,
   Calculator,
@@ -116,6 +117,21 @@ export function InvoiceForm({
         discountValue: 0,
       },
     ]);
+  };
+
+  const handleDuplicateItem = (id: string) => {
+    setItems((prev) => {
+      const idx = prev.findIndex((item) => item.id === id);
+      if (idx === -1) return prev;
+      const source = prev[idx];
+      const duplicated: InvoiceItem = {
+        ...source,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      };
+      const next = [...prev];
+      next.splice(idx + 1, 0, duplicated);
+      return next;
+    });
   };
 
   const handleRemoveItem = (id: string) => {
@@ -336,29 +352,18 @@ export function InvoiceForm({
 
       {/* Section 2: Line Items */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-slate-900 sm:p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">
-              <Calculator className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Daftar Barang / Jasa
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {items.length} baris item terdaftar
-              </p>
-            </div>
+        <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">
+            <Calculator className="h-4 w-4" />
           </div>
-
-          <button
-            type="button"
-            onClick={handleAddItem}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-3.5 py-2 text-xs font-semibold text-pink-700 ring-1 ring-pink-500/20 transition-colors hover:bg-pink-100 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
-          >
-            <Plus className="h-4 w-4" />
-            Tambah Baris
-          </button>
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Daftar Barang / Jasa
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {items.length} baris item terdaftar
+            </p>
+          </div>
         </div>
 
         {/* Mobile Stacked Item Cards */}
@@ -372,15 +377,27 @@ export function InvoiceForm({
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Item #{idx + 1}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveItem(item.id)}
-                  disabled={items.length === 1}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10"
-                  aria-label="Hapus item"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicateItem(item.id)}
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-pink-50 hover:text-pink-600 dark:hover:bg-pink-500/10 dark:hover:text-pink-400"
+                    title="Duplikat item"
+                    aria-label="Duplikat item"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(item.id)}
+                    disabled={items.length === 1}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10"
+                    title="Hapus item"
+                    aria-label="Hapus item"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -513,7 +530,7 @@ export function InvoiceForm({
                 <th className="w-36 px-2 pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Total
                 </th>
-                <th className="w-10 px-2 pb-3" />
+                <th className="w-20 px-2 pb-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -603,20 +620,44 @@ export function InvoiceForm({
                     {formatCurrency(calcItemTotal(item))}
                   </td>
                   <td className="px-2 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(item.id)}
-                      disabled={items.length === 1}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-                      aria-label="Hapus baris"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicateItem(item.id)}
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-pink-50 hover:text-pink-600 dark:hover:bg-pink-500/10 dark:hover:text-pink-400"
+                        title="Duplikat baris"
+                        aria-label="Duplikat baris"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(item.id)}
+                        disabled={items.length === 1}
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+                        title="Hapus baris"
+                        aria-label="Hapus baris"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Centered Add Row Button at Bottom */}
+        <div className="mt-5 flex justify-center border-t border-slate-100 pt-4 dark:border-slate-800/80">
+          <button
+            type="button"
+            onClick={handleAddItem}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-pink-50 px-5 py-2.5 text-xs font-semibold text-pink-700 ring-1 ring-pink-500/20 transition-colors hover:bg-pink-100 active:scale-[0.98] dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Baris
+          </button>
         </div>
       </div>
 

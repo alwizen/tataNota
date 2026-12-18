@@ -792,7 +792,7 @@ ${isThermal
 }`
       : `@page {
   size: A4 portrait;
-  margin: 10mm 12mm;
+  margin: 16mm 14mm 12mm 14mm;
 }`
     }
 .vb-root {
@@ -809,12 +809,12 @@ ${isThermal
 .vb-a4 {
   display: flex;
   flex-direction: column;
-  padding: 22px 26px 20px 26px;
+  padding: 36px 28px 24px 28px;
 }
 @media print {
   .vb-a4 {
-    padding: 0;
-    min-height: 268mm;
+    padding: 4mm 0 0 0;
+    min-height: 264mm;
   }
 }
 .vb-accent-bar {
@@ -822,7 +822,7 @@ ${isThermal
   width: 100%;
   background: linear-gradient(90deg, ${accent} 0%, #db2777 65%, #ec4899 100%);
   border-radius: 2px;
-  margin-bottom: 22px;
+  margin-bottom: 32px;
 }
 .vb-thermal {
   max-width: ${thermalWidth};
