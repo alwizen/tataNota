@@ -126,7 +126,7 @@ export default function LoginPage() {
                       Cetak A4 &amp; Resi Thermal 57mm / 80mm
                     </p>
                     <p className="text-xs text-slate-300">
-                      Dukung template kustom, Bluetooth thermal, dan ekspor TXT.
+                      Dukung template kustom, Bluetooth ESC/POS, dan AirPrint.
                     </p>
                   </div>
                 </div>
