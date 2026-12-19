@@ -40,7 +40,13 @@ import type { LayoutFormatType, PrinterDevice } from "@/types";
 export default function InvoicePrintPreview() {
   const params = useParams();
   const router = useRouter();
-  const { invoices, clientsMap, layoutsMap, loading: dataLoading } = useData();
+  const {
+    invoices,
+    clientsMap,
+    layouts,
+    layoutsMap,
+    loading: dataLoading,
+  } = useData();
 
   const invoiceId = params.id as string;
   const invoice = useMemo(
@@ -57,16 +63,35 @@ export default function InvoicePrintPreview() {
           ? "A4_half_page"
           : null;
 
-  const layout =
+  const clientDefaultLayout =
     client?.defaultLayoutId && !systemDefaultMode
       ? layoutsMap[client.defaultLayoutId] || null
       : null;
+
+  const [overrideLayoutId, setOverrideLayoutId] = useState<string | null>(null);
+  const layout =
+    overrideLayoutId === "__system__"
+      ? null
+      : overrideLayoutId
+        ? layoutsMap[overrideLayoutId] || null
+        : clientDefaultLayout;
 
   const [overrideConfig, setOverrideConfig] =
     useState<LayoutFormatType | null>(null);
   const printConfig: LayoutFormatType =
     overrideConfig ?? layout?.type ?? systemDefaultMode ?? "A4_half_page";
   const setPrintConfig = (mode: LayoutFormatType) => setOverrideConfig(mode);
+  const handleSelectTemplate = (val: string) => {
+    if (val === "__system__") {
+      setOverrideLayoutId("__system__");
+      return;
+    }
+    setOverrideLayoutId(val);
+    const chosen = layoutsMap[val];
+    if (chosen?.type) {
+      setOverrideConfig(chosen.type);
+    }
+  };
   const isThermalMode =
     printConfig === "thermal_58mm" || printConfig === "thermal_80mm";
   const thermalSizeLabel = printConfig === "thermal_80mm" ? "80mm" : "57mm";
@@ -106,7 +131,8 @@ export default function InvoicePrintPreview() {
     formatInvoiceToTxt(
       invoice,
       client,
-      printConfig === "thermal_80mm" ? 48 : 32
+      printConfig === "thermal_80mm" ? 48 : 32,
+      layout
     );
 
   const handlePrintThermalViaNativeDialog = () => {
@@ -315,6 +341,35 @@ export default function InvoicePrintPreview() {
               </button>
             </div>
 
+            {/* Template Selector (System vs Custom Templates) */}
+            {layouts.length > 0 && (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
+                <LayoutTemplate className="h-3.5 w-3.5 shrink-0 text-pink-600 dark:text-pink-400" />
+                <select
+                  aria-label="Pilih template cetak"
+                  value={
+                    overrideLayoutId ??
+                    (clientDefaultLayout ? clientDefaultLayout.id : "__system__")
+                  }
+                  onChange={(e) => handleSelectTemplate(e.target.value)}
+                  className="max-w-[180px] bg-transparent text-xs font-semibold text-slate-700 focus:outline-none dark:text-slate-200"
+                >
+                  <option value="__system__">Template Bawaan Sistem</option>
+                  {layouts.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name} (
+                      {l.type === "thermal_80mm"
+                        ? "80mm"
+                        : l.type === "thermal_58mm"
+                          ? "57mm"
+                          : "A4"}
+                      )
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Zoom Controls */}
             <div className="inline-flex items-center rounded-xl border border-slate-200/80 bg-slate-50 p-1 text-xs dark:border-slate-700 dark:bg-slate-800">
               <button
@@ -413,8 +468,8 @@ export default function InvoicePrintPreview() {
               Template Kustom Aktif
             </p>
             <p className="mt-0.5 text-amber-700 dark:text-amber-300/80">
-              Menggunakan template &ldquo;{layout.name}&rdquo; yang diatur pada
-              profil klien ini.
+              Menggunakan template &ldquo;{layout.name}&rdquo; untuk pratinjau
+              maupun cetak thermal langsung.
             </p>
           </div>
         </div>
