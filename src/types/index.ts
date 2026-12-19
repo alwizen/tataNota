@@ -129,3 +129,13 @@ export interface PrinterDevice {
   type: "thermal" | "other";
   selected?: boolean;
 }
+
+export interface CatalogItem {
+  id: string;
+  userId?: string;
+  name: string;
+  defaultPrice: number;
+  clientId?: string | null;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}

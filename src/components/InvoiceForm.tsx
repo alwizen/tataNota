@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -22,9 +22,11 @@ import {
   Calculator,
   StickyNote,
   AlertCircle,
+  Package,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import type { Invoice, InvoiceItem } from "@/types";
+import { CatalogAutocompleteInput } from "@/components/CatalogAutocompleteInput";
+import type { CatalogItem, Invoice, InvoiceItem } from "@/types";
 
 interface InvoiceFormProps {
   initialData?: Invoice;
@@ -39,7 +41,8 @@ export function InvoiceForm({
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
-  const { clients, loadingClients: clientsLoading } = useData();
+  const { clients, catalogItems, loadingClients: clientsLoading } = useData();
+  const [autoSaveToCatalog, setAutoSaveToCatalog] = useState(true);
 
   const [clientId, setClientId] = useState(
     initialData?.clientId || defaultClientId || ""
@@ -140,6 +143,34 @@ export function InvoiceForm({
     }
   };
 
+  const clientCatalogSuggestions = useMemo(() => {
+    if (!clientId) return catalogItems;
+    const specific: CatalogItem[] = [];
+    const global: CatalogItem[] = [];
+    catalogItems.forEach((it) => {
+      if (it.clientId === clientId) {
+        specific.push(it);
+      } else if (!it.clientId) {
+        global.push(it);
+      }
+    });
+    return [...specific, ...global];
+  }, [catalogItems, clientId]);
+
+  const handleSelectCatalogItem = (rowId: string, selected: CatalogItem) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === rowId
+          ? {
+              ...item,
+              itemName: selected.name.toUpperCase(),
+              price: selected.defaultPrice,
+            }
+          : item
+      )
+    );
+  };
+
   const handleItemChange = <K extends keyof InvoiceItem>(
     id: string,
     field: K,
@@ -199,6 +230,46 @@ export function InvoiceForm({
           ...invoiceData,
           createdAt: serverTimestamp(),
         });
+      }
+
+      // Optionally auto-save newly typed items into Catalog (non-blocking if rules not set)
+      if (autoSaveToCatalog && db) {
+        try {
+          const existingNames = new Set(
+            catalogItems
+              .filter((c) => c.clientId === clientId || !c.clientId)
+              .map((c) => c.name.trim().toUpperCase())
+          );
+          const toAdd = new Map<string, number>();
+
+          items.forEach((it) => {
+            const cleanName = it.itemName
+              .replace(/\s+/g, " ")
+              .trim()
+              .toUpperCase();
+            if (!cleanName || existingNames.has(cleanName) || toAdd.has(cleanName)) {
+              return;
+            }
+            toAdd.set(cleanName, Number(it.price || 0));
+          });
+
+          if (toAdd.size > 0) {
+            await Promise.all(
+              Array.from(toAdd.entries()).map(([name, defaultPrice]) =>
+                addDoc(collection(db, "catalog_items"), {
+                  userId: user.uid,
+                  name,
+                  defaultPrice,
+                  clientId,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                })
+              )
+            );
+          }
+        } catch (catalogErr) {
+          console.warn("Auto-save catalog skipped:", catalogErr);
+        }
       }
 
       router.push("/dashboard/invoices");
@@ -404,13 +475,13 @@ export function InvoiceForm({
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                   Deskripsi Barang *
                 </label>
-                <input
-                  type="text"
-                  required
+                <CatalogAutocompleteInput
                   value={item.itemName}
-                  onChange={(e) =>
-                    handleItemChange(item.id, "itemName", e.target.value)
+                  onChange={(val) => handleItemChange(item.id, "itemName", val)}
+                  onSelectSuggestion={(selected) =>
+                    handleSelectCatalogItem(item.id, selected)
                   }
+                  suggestions={clientCatalogSuggestions}
                   placeholder="NAMA BARANG / JASA"
                   className={inputClass}
                 />
@@ -511,7 +582,7 @@ export function InvoiceForm({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200/80 dark:border-slate-800">
@@ -537,13 +608,15 @@ export function InvoiceForm({
               {items.map((item) => (
                 <tr key={item.id} className="group">
                   <td className="px-2 py-3">
-                    <input
-                      type="text"
-                      required
+                    <CatalogAutocompleteInput
                       value={item.itemName}
-                      onChange={(e) =>
-                        handleItemChange(item.id, "itemName", e.target.value)
+                      onChange={(val) =>
+                        handleItemChange(item.id, "itemName", val)
                       }
+                      onSelectSuggestion={(selected) =>
+                        handleSelectCatalogItem(item.id, selected)
+                      }
+                      suggestions={clientCatalogSuggestions}
                       placeholder="NAMA BARANG / JASA"
                       className={inputClass}
                     />
@@ -648,8 +721,8 @@ export function InvoiceForm({
           </table>
         </div>
 
-        {/* Centered Add Row Button at Bottom */}
-        <div className="mt-5 flex justify-center border-t border-slate-100 pt-4 dark:border-slate-800/80">
+        {/* Centered Add Row Button + Auto-save to Catalog Toggle */}
+        <div className="mt-5 flex flex-col items-center gap-3.5 border-t border-slate-100 pt-4 dark:border-slate-800/80">
           <button
             type="button"
             onClick={handleAddItem}
@@ -658,6 +731,17 @@ export function InvoiceForm({
             <Plus className="h-4 w-4" />
             Tambah Baris
           </button>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 text-xs text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">
+            <input
+              type="checkbox"
+              checked={autoSaveToCatalog}
+              onChange={(e) => setAutoSaveToCatalog(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 accent-pink-600 focus:ring-pink-500 dark:border-slate-600"
+            />
+            <Package className="h-3.5 w-3.5 text-pink-600 dark:text-pink-400" />
+            <span>Simpan otomatis barang/jasa baru ke Katalog</span>
+          </label>
         </div>
       </div>
 

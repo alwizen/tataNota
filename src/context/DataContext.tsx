@@ -16,7 +16,12 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
-import type { Client, Invoice, LayoutTemplateDoc } from "@/types";
+import type {
+  CatalogItem,
+  Client,
+  Invoice,
+  LayoutTemplateDoc,
+} from "@/types";
 
 interface DataContextType {
   clients: Client[];
@@ -24,9 +29,12 @@ interface DataContextType {
   invoices: Invoice[];
   layouts: LayoutTemplateDoc[];
   layoutsMap: Record<string, LayoutTemplateDoc>;
+  catalogItems: CatalogItem[];
   loadingClients: boolean;
   loadingInvoices: boolean;
   loadingLayouts: boolean;
+  loadingCatalog: boolean;
+  catalogError: string | null;
   loading: boolean;
 }
 
@@ -36,9 +44,12 @@ const DataContext = createContext<DataContextType>({
   invoices: [],
   layouts: [],
   layoutsMap: {},
+  catalogItems: [],
   loadingClients: true,
   loadingInvoices: true,
   loadingLayouts: true,
+  loadingCatalog: true,
+  catalogError: null,
   loading: true,
 });
 
@@ -50,12 +61,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [layouts, setLayouts] = useState<LayoutTemplateDoc[]>([]);
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [loadedUid, setLoadedUid] = useState<{
     clients: string | null;
     invoices: string | null;
     layouts: string | null;
-  }>({ clients: null, invoices: null, layouts: null });
+    catalog: string | null;
+  }>({ clients: null, invoices: null, layouts: null, catalog: null });
 
   const uid = user?.uid ?? null;
 
@@ -64,7 +78,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Subscribe to all 3 collections in parallel so IndexedDB cache paints instantly
+    // Subscribe to collections in parallel so IndexedDB cache paints instantly
     const unsubClients = onSnapshot(
       query(collection(db, "clients"), where("userId", "==", uid)),
       (snap) => {
@@ -111,10 +125,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
+    const unsubCatalog = onSnapshot(
+      query(collection(db, "catalog_items"), where("userId", "==", uid)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }) as CatalogItem)
+          .sort((a, b) => (a.name || "").localeCompare(b.name || "", "id"));
+        setCatalogItems(list);
+        setCatalogError(null);
+        setLoadedUid((prev) => ({ ...prev, catalog: uid }));
+      },
+      (err) => {
+        console.error("Catalog listener error:", err);
+        const code = (err as { code?: string })?.code || "unknown";
+        setCatalogError(code);
+        setLoadedUid((prev) => ({ ...prev, catalog: uid }));
+      }
+    );
+
     return () => {
       unsubClients();
       unsubInvoices();
       unsubLayouts();
+      unsubCatalog();
     };
   }, [uid]);
 
@@ -137,6 +170,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const loadingClients = Boolean(uid) && loadedUid.clients !== uid;
   const loadingInvoices = Boolean(uid) && loadedUid.invoices !== uid;
   const loadingLayouts = Boolean(uid) && loadedUid.layouts !== uid;
+  const loadingCatalog = Boolean(uid) && loadedUid.catalog !== uid;
   const loading = loadingClients || loadingInvoices || loadingLayouts;
 
   const value = useMemo<DataContextType>(
@@ -146,9 +180,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       invoices: uid ? invoices : [],
       layouts: uid ? layouts : [],
       layoutsMap: uid ? layoutsMap : {},
+      catalogItems: uid ? catalogItems : [],
       loadingClients,
       loadingInvoices,
       loadingLayouts,
+      loadingCatalog,
+      catalogError: uid ? catalogError : null,
       loading,
     }),
     [
@@ -158,9 +195,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       invoices,
       layouts,
       layoutsMap,
+      catalogItems,
       loadingClients,
       loadingInvoices,
       loadingLayouts,
+      loadingCatalog,
+      catalogError,
       loading,
     ]
   );

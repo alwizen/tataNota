@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Users,
   FileText,
+  Package,
   LayoutTemplate,
   LogOut,
   Plus,
@@ -25,6 +26,14 @@ const navigation = [
   { name: "Beranda", href: "/dashboard", icon: LayoutDashboard },
   { name: "Klien", href: "/dashboard/clients", icon: Users },
   { name: "Tagihan", href: "/dashboard/invoices", icon: FileText },
+  { name: "Katalog", href: "/dashboard/catalog", icon: Package },
+  { name: "Template", href: "/dashboard/layouts", icon: LayoutTemplate },
+];
+
+const mobileBottomNav = [
+  { name: "Beranda", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Klien", href: "/dashboard/clients", icon: Users },
+  { name: "Tagihan", href: "/dashboard/invoices", icon: FileText },
   { name: "Template", href: "/dashboard/layouts", icon: LayoutTemplate },
 ];
 
@@ -33,8 +42,10 @@ export function Sidebar() {
   const { signOut, user, displayName } = useAuth();
   const { canInstall, promptInstall } = usePwa();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [desktopProfileMenuOpen, setDesktopProfileMenuOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const desktopMenuRef = useRef<HTMLDivElement>(null);
 
   const userName = displayName || user?.displayName || "Pengguna";
 
@@ -42,6 +53,12 @@ export function Sidebar() {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setProfileMenuOpen(false);
+      }
+      if (
+        desktopMenuRef.current &&
+        !desktopMenuRef.current.contains(e.target as Node)
+      ) {
+        setDesktopProfileMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -153,46 +170,72 @@ export function Sidebar() {
         </div>
 
         {/* User Footer */}
-        <div className="border-t border-slate-100 p-3.5 dark:border-slate-800/80">
-          <div className="mb-2.5 flex items-center gap-2.5 rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-600 text-sm font-bold text-white ring-2 ring-white dark:ring-slate-900">
-              {user?.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt="Profil"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{userName[0]?.toUpperCase() || "U"}</span>
-              )}
+        <div
+          ref={desktopMenuRef}
+          className="relative border-t border-slate-100 p-3.5 dark:border-slate-800/80"
+        >
+          {desktopProfileMenuOpen && (
+            <div className="absolute bottom-full left-3.5 right-3.5 z-50 mb-2 origin-bottom rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xl shadow-slate-900/15 dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => {
+                  setDesktopProfileMenuOpen(false);
+                  setEditProfileOpen(true);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-pink-50 hover:text-pink-700 dark:text-slate-200 dark:hover:bg-pink-500/10 dark:hover:text-pink-300"
+              >
+                <UserPen className="h-4 w-4" aria-hidden="true" />
+                Edit Profil
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDesktopProfileMenuOpen(false);
+                  signOut();
+                }}
+                className="mt-0.5 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Keluar Akun
+              </button>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                {userName}
-              </p>
-              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                {user?.email}
-              </p>
-            </div>
+          )}
+
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50/80 p-2 dark:bg-slate-800/50">
+            <button
+              type="button"
+              onClick={() => setDesktopProfileMenuOpen((v) => !v)}
+              aria-expanded={desktopProfileMenuOpen}
+              aria-label="Menu akun"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-0.5 text-left transition-colors hover:bg-slate-100/80 dark:hover:bg-slate-700/50"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-600 text-sm font-bold text-white ring-2 ring-white dark:ring-slate-900">
+                {user?.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt="Profil"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{userName[0]?.toUpperCase() || "U"}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  {userName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {user?.email}
+                </p>
+              </div>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform",
+                  desktopProfileMenuOpen && "rotate-180 text-pink-500"
+                )}
+              />
+            </button>
             <ThemeToggle />
-          </div>
-          <div className="space-y-1">
-            <button
-              type="button"
-              onClick={() => setEditProfileOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-pink-50 hover:text-pink-700 dark:text-slate-300 dark:hover:bg-pink-500/10 dark:hover:text-pink-300"
-            >
-              <UserPen className="h-4 w-4" aria-hidden="true" />
-              Edit Profil
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Keluar Akun
-            </button>
           </div>
         </div>
       </aside>
@@ -213,7 +256,21 @@ export function Sidebar() {
             />
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/dashboard/catalog"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                isRouteActive("/dashboard/catalog")
+                  ? "bg-pink-50 text-pink-700 ring-1 ring-pink-500/20 dark:bg-pink-500/15 dark:text-pink-300"
+                  : "border border-slate-200/80 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              )}
+              aria-label="Katalog Barang & Jasa"
+            >
+              <Package className="h-3.5 w-3.5" />
+              <span>Katalog</span>
+            </Link>
+
             {canInstall && (
               <button
                 type="button"
@@ -290,7 +347,7 @@ export function Sidebar() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 backdrop-blur-xl pb-safe dark:border-slate-800/80 dark:bg-slate-900/90 md:hidden print:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 items-center px-2 pt-1.5">
-          {navigation.slice(0, 2).map((item) => {
+          {mobileBottomNav.slice(0, 2).map((item) => {
             const active = isRouteActive(item.href);
             return (
               <Link
@@ -323,7 +380,7 @@ export function Sidebar() {
             </Link>
           </div>
 
-          {navigation.slice(2).map((item) => {
+          {mobileBottomNav.slice(2).map((item) => {
             const active = isRouteActive(item.href);
             return (
               <Link
