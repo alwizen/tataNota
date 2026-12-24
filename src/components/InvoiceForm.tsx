@@ -38,6 +38,7 @@ const UNIT_SUGGESTIONS = [
   "unit",
   "set",
   "box",
+  "bundle",
   "pack",
   "lusin",
   "kg",
