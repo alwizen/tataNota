@@ -5,6 +5,7 @@ export interface InvoiceItem {
   itemName: string;
   name?: string;
   qty: number;
+  unit?: string;
   price: number | "";
   discountType: "percentage" | "nominal";
   discountValue: number;

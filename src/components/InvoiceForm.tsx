@@ -33,6 +33,28 @@ interface InvoiceFormProps {
   defaultClientId?: string;
 }
 
+const UNIT_SUGGESTIONS = [
+  "pcs",
+  "unit",
+  "set",
+  "box",
+  "pack",
+  "lusin",
+  "kg",
+  "liter",
+  "meter",
+  "batang",
+  "roll",
+  "month",
+  "year",
+  "years",
+  "bulan",
+  "tahun",
+  "hari",
+  "jam",
+  "ls",
+];
+
 export function InvoiceForm({
   initialData,
   defaultClientId,
@@ -75,6 +97,7 @@ export function InvoiceForm({
         id: Date.now().toString(),
         itemName: "",
         qty: 1,
+        unit: "",
         price: "",
         discountType: "nominal",
         discountValue: 0,
@@ -115,6 +138,7 @@ export function InvoiceForm({
         id: `${Date.now()}-${prev.length}`,
         itemName: "",
         qty: 1,
+        unit: "",
         price: "",
         discountType: "nominal",
         discountValue: 0,
@@ -202,6 +226,14 @@ export function InvoiceForm({
 
     setLoading(true);
 
+    const normalizedItems = items.map((it) => {
+      const trimmedUnit = (it.unit || "").trim();
+      return {
+        ...it,
+        unit: trimmedUnit === "-" ? "" : trimmedUnit,
+      };
+    });
+
     const invoiceData = {
       userId: user.uid,
       clientId,
@@ -212,7 +244,7 @@ export function InvoiceForm({
       customerAddress,
       notes,
       usePpn,
-      items,
+      items: normalizedItems,
       subtotal,
       ppnAmount,
       grandTotal,
@@ -505,24 +537,40 @@ export function InvoiceForm({
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    Harga Satuan *
+                    Unit (Opsional)
                   </label>
                   <input
                     type="text"
-                    inputMode="numeric"
-                    required
-                    value={formatThousands(item.price)}
+                    list="invoice-item-unit-options"
+                    value={item.unit || ""}
                     onChange={(e) =>
-                      handleItemChange(
-                        item.id,
-                        "price",
-                        parseThousands(e.target.value)
-                      )
+                      handleItemChange(item.id, "unit", e.target.value)
                     }
-                    placeholder="0"
-                    className={`${inputClass} tabular-nums`}
+                    placeholder="-"
+                    className={inputClass}
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Harga Satuan *
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={formatThousands(item.price)}
+                  onChange={(e) =>
+                    handleItemChange(
+                      item.id,
+                      "price",
+                      parseThousands(e.target.value)
+                    )
+                  }
+                  placeholder="0"
+                  className={`${inputClass} tabular-nums`}
+                />
               </div>
 
               <div className="flex items-end justify-between gap-3 pt-1">
@@ -589,16 +637,19 @@ export function InvoiceForm({
                 <th className="px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Deskripsi Barang
                 </th>
-                <th className="w-24 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="w-20 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Qty
+                </th>
+                <th className="w-24 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Unit
                 </th>
                 <th className="w-36 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Harga
                 </th>
-                <th className="w-44 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="w-40 px-2 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Diskon
                 </th>
-                <th className="w-36 px-2 pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="w-32 px-2 pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Total
                 </th>
                 <th className="w-20 px-2 pb-3" />
@@ -631,6 +682,18 @@ export function InvoiceForm({
                         handleItemChange(item.id, "qty", Number(e.target.value))
                       }
                       className={`${inputClass} tabular-nums`}
+                    />
+                  </td>
+                  <td className="px-2 py-3">
+                    <input
+                      type="text"
+                      list="invoice-item-unit-options"
+                      value={item.unit || ""}
+                      onChange={(e) =>
+                        handleItemChange(item.id, "unit", e.target.value)
+                      }
+                      placeholder="-"
+                      className={inputClass}
                     />
                   </td>
                   <td className="px-2 py-3">
@@ -743,6 +806,11 @@ export function InvoiceForm({
             <span>Simpan otomatis barang/jasa baru ke Katalog</span>
           </label>
         </div>
+        <datalist id="invoice-item-unit-options">
+          {UNIT_SUGGESTIONS.map((u) => (
+            <option key={u} value={u} />
+          ))}
+        </datalist>
       </div>
 
       {/* Section 3: Notes & Totals */}

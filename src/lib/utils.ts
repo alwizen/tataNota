@@ -20,6 +20,12 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
+export function formatQtyWithUnit(qty: number | string, unit?: string): string {
+  const cleanUnit = (unit || "").trim();
+  if (!cleanUnit || cleanUnit === "-") return String(qty ?? "");
+  return `${qty ?? ""} ${cleanUnit}`;
+}
+
 function formatDateIndonesian(isoDate?: string): string {
   if (!isoDate) return "";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
@@ -173,10 +179,10 @@ export function formatInvoiceToTxt(
         (it.itemName || it.name || "").replace(/\s+/g, " ").trim() || "-";
       wrapText(name, lineWidth).forEach((l) => lines.push(l));
 
-      const qty = String(it.qty || "");
+      const qtyLabel = formatQtyWithUnit(it.qty || "", it.unit);
       const price = formatNoSpace(Number(it.price || 0));
       const total = formatNoSpace(computeItemTotal(it));
-      lines.push(formatTwoCol(`${qty} x ${price}`, total, lineWidth));
+      lines.push(formatTwoCol(`${qtyLabel} x ${price}`, total, lineWidth));
       if (it.discountValue && it.discountValue > 0) {
         const discLabel =
           it.discountType === "percentage"

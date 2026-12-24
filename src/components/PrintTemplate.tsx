@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatQtyWithUnit } from "@/lib/utils";
 import { compileVisualTemplate } from "@/lib/templateBuilder";
 import type {
   Client,
@@ -325,7 +325,7 @@ const DEFAULT_A4_CSS = `
   border-bottom: none;
 }
 .col-no { width: 32px; color: #64748b; }
-.col-qty { width: 46px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-qty { width: 70px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col-price { width: 112px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col-total { width: 120px; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
 .text-right { text-align: right; }
@@ -655,12 +655,20 @@ export function PrintTemplate({
     let itemsHtml = "";
     let itemsHtmlNumbered = "";
 
+    const escapeHtml = (text: string) =>
+      text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
     if (isThermal) {
       invoice.items.forEach((item: InvoiceItem) => {
+        const qtyDisplay = escapeHtml(formatQtyWithUnit(item.qty, item.unit));
         itemsHtml += `
           <tr><td colspan="2">${item.itemName}</td></tr>
           <tr>
-            <td>${item.qty} x ${formatCurrency(Number(item.price || 0))}</td>
+            <td>${qtyDisplay} x ${formatCurrency(Number(item.price || 0))}</td>
             <td class="right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>
         `;
@@ -668,6 +676,7 @@ export function PrintTemplate({
       itemsHtmlNumbered = itemsHtml;
     } else {
       invoice.items.forEach((item: InvoiceItem, idx: number) => {
+        const qtyDisplay = escapeHtml(formatQtyWithUnit(item.qty, item.unit));
         const discountMarkup =
           item.discountValue > 0
             ? `<div style="color:#64748b;font-size:10px;margin-top:2px;">Diskon: ${item.discountType === "percentage"
@@ -679,7 +688,7 @@ export function PrintTemplate({
         itemsHtml += `
           <tr>
             <td>${item.itemName}${discountMarkup}</td>
-            <td class="text-center">${item.qty}</td>
+            <td class="text-center">${qtyDisplay}</td>
             <td class="text-right">${formatCurrency(Number(item.price || 0))}</td>
             <td class="text-right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>
@@ -689,7 +698,7 @@ export function PrintTemplate({
           <tr>
             <td class="col-no text-center">${idx + 1}</td>
             <td class="col-desc">${item.itemName}${discountMarkup}</td>
-            <td class="col-qty text-center">${item.qty}</td>
+            <td class="col-qty text-center">${qtyDisplay}</td>
             <td class="col-price text-right">${formatCurrency(Number(item.price || 0))}</td>
             <td class="col-total text-right">${formatCurrency(calcItemTotal(item))}</td>
           </tr>

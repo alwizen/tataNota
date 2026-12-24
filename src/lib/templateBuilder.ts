@@ -975,7 +975,7 @@ ${isThermal
   font-size: 0.94em;
 }
 .col-no { width: 32px; color: #64748b; }
-.col-qty { width: 46px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col-qty { width: 70px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col-price { width: 112px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col-total { width: 120px; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
 .vb-meta-thermal p {
