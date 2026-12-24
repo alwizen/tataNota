@@ -809,6 +809,7 @@ ${isThermal
 .vb-a4 {
   display: flex;
   flex-direction: column;
+  min-height: 297mm;
   padding: 36px 28px 24px 28px;
 }
 @media print {

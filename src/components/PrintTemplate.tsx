@@ -137,7 +137,7 @@ const DEFAULT_A4_CSS = `
   color: #1e293b;
   padding: 36px 28px 24px 28px;
   width: 100%;
-  min-height: 274mm;
+  min-height: 297mm;
   box-sizing: border-box;
   font-size: 11.5px;
   line-height: 1.4;
