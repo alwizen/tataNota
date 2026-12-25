@@ -43,6 +43,7 @@ export interface TemplateBlock {
   visible: boolean;
   // Header options
   showLogo?: boolean;
+  showName?: boolean;
   showAddress?: boolean;
   showContact?: boolean;
   tagline?: string;
@@ -50,8 +51,11 @@ export interface TemplateBlock {
   heading?: string;
   subheading?: string;
   body?: string;
-  align?: "left" | "center" | "right";
+  align?: "left" | "center" | "right" | "justify";
   boxStyle?: "plain" | "tinted" | "accent";
+  // Meta (recipient card) & Items (table) styles
+  metaStyle?: "tinted" | "plain";
+  tableStyle?: "colored" | "monochrome";
   // Meta labels
   invoiceNoLabel?: string;
   dateLabel?: string;
@@ -68,7 +72,8 @@ export interface TemplateBlock {
   grandTotalLabel?: string;
   // Paid stamp
   stampText?: string;
-  stampStyle?: "watermark" | "badge";
+  stampStyle?: "watermark" | "badge" | "notice";
+  paidNotice?: string;
   // Notes
   notesLabel?: string;
   extraNote?: string;
@@ -80,9 +85,20 @@ export interface TemplateBlock {
   dividerStyle?: "solid" | "dashed" | "dotted";
 }
 
+export interface VisualTemplateColors {
+  headerLine?: string;
+  metaCard?: string;
+  tableHeader?: string;
+  tableRow?: string;
+  footerLine?: string;
+}
+
 export interface VisualTemplateConfig {
   version: 1;
   accentColor: string;
+  colors?: VisualTemplateColors;
+  themeId?: string;
+  logoGrayscale?: boolean;
   fontFamily: "sans" | "serif" | "mono";
   fontSize: "sm" | "md" | "lg";
   blocks: TemplateBlock[];

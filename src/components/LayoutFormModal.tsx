@@ -27,6 +27,7 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   CheckCircle2,
   Clock,
   FileText,
@@ -40,10 +41,11 @@ import type {
   TemplateBlockType,
   VisualTemplateConfig,
 } from "@/types";
+import type { NotaColorTheme } from "@/lib/templateBuilder";
 import {
-  ACCENT_PRESETS,
   BLOCK_CATALOG,
   FRIENDLY_TOKENS,
+  NOTA_COLOR_THEMES,
   SAMPLE_CLIENT,
   SAMPLE_INVOICE,
   compileVisualTemplate,
@@ -89,6 +91,7 @@ export function LayoutFormModal({
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [previewPaid, setPreviewPaid] = useState(true);
   const [isLegacyNotice, setIsLegacyNotice] = useState(false);
+  const [isThemeOpen, setIsThemeOpen] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -184,6 +187,23 @@ export function LayoutFormModal({
       (presetKey === "thermal_compact" ? "thermal_58mm" : "A4_half_page")
     );
     setExpandedBlockId(nextConfig.blocks[0]?.id || null);
+  };
+
+  const applyColorTheme = (theme: NotaColorTheme) => {
+    setConfig((prev) => ({
+      ...prev,
+      themeId: theme.id,
+      accentColor: theme.accentColor,
+      colors: { ...theme.colors },
+      logoGrayscale: theme.logoGrayscale,
+      blocks: prev.blocks.map((b) =>
+        b.type === "items"
+          ? { ...b, tableStyle: theme.tableStyle }
+          : b.type === "meta"
+            ? { ...b, metaStyle: theme.metaStyle }
+            : b
+      ),
+    }));
   };
 
   const updateBlock = (id: string, patch: Partial<TemplateBlock>) => {
@@ -344,7 +364,9 @@ export function LayoutFormModal({
       case "totals":
         return block.grandTotalLabel || "Total Akhir";
       case "paid_stamp":
-        return `Stempel "${block.stampText || "LUNAS"}"`;
+        return block.stampStyle === "notice"
+          ? "Teks status di bawah catatan"
+          : `Stempel "${block.stampText || "LUNAS"}"`;
       case "notes":
         return block.notesLabel || "Catatan";
       case "custom_text":
@@ -366,9 +388,13 @@ export function LayoutFormModal({
     "block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 transition-colors focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500";
 
   const renderAlignButtons = (
-    value: "left" | "center" | "right" | undefined,
-    onChange: (next: "left" | "center" | "right") => void,
-    options: ("left" | "center" | "right")[] = ["left", "center", "right"]
+    value: "left" | "center" | "right" | "justify" | undefined,
+    onChange: (next: "left" | "center" | "right" | "justify") => void,
+    options: ("left" | "center" | "right" | "justify")[] = [
+      "left",
+      "center",
+      "right",
+    ]
   ) => (
     <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
       {options.includes("left") && (
@@ -410,6 +436,19 @@ export function LayoutFormModal({
           <AlignRight className="h-3.5 w-3.5" />
         </button>
       )}
+      {options.includes("justify") && (
+        <button
+          type="button"
+          onClick={() => onChange("justify")}
+          className={`rounded-md p-1.5 transition-colors ${value === "justify"
+              ? "bg-white text-pink-600 shadow-2xs dark:bg-slate-900 dark:text-pink-400"
+              : "text-slate-400 hover:text-slate-700"
+            }`}
+          title="Rata Kanan Kiri"
+        >
+          <AlignJustify className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   );
 
@@ -430,6 +469,17 @@ export function LayoutFormModal({
                     className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
                   />
                   Tampilkan Logo
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={block.showName !== false}
+                    onChange={(e) =>
+                      updateBlock(block.id, { showName: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
+                  />
+                  Nama Usaha
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input
@@ -458,7 +508,7 @@ export function LayoutFormModal({
                 renderAlignButtons(
                   block.align,
                   (align) => updateBlock(block.id, { align }),
-                  ["left", "center"]
+                  ["left", "center", "justify"]
                 )}
             </div>
             <div>
@@ -576,6 +626,25 @@ export function LayoutFormModal({
                 className={inputClass}
               />
             </div>
+            {!isThermalFormat && (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Gaya Kartu Penerima
+                </label>
+                <select
+                  value={block.metaStyle || "tinted"}
+                  onChange={(e) =>
+                    updateBlock(block.id, {
+                      metaStyle: e.target.value as "tinted" | "plain",
+                    })
+                  }
+                  className={inputClass}
+                >
+                  <option value="tinted">Dengan Latar Warna</option>
+                  <option value="plain">Tanpa Latar (Putih)</option>
+                </select>
+              </div>
+            )}
           </div>
         );
 
@@ -644,6 +713,23 @@ export function LayoutFormModal({
                 className={inputClass}
               />
             </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Gaya Tabel
+              </label>
+              <select
+                value={block.tableStyle || "colored"}
+                onChange={(e) =>
+                  updateBlock(block.id, {
+                    tableStyle: e.target.value as "colored" | "monochrome",
+                  })
+                }
+                className={inputClass}
+              >
+                <option value="colored">Berwarna</option>
+                <option value="monochrome">Hitam Putih</option>
+              </select>
+            </div>
           </div>
         );
 
@@ -697,40 +783,68 @@ export function LayoutFormModal({
 
       case "paid_stamp":
         return (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                Kata Stempel Saat Lunas
-              </label>
-              <input
-                type="text"
-                value={block.stampText || ""}
-                onChange={(e) =>
-                  updateBlock(block.id, { stampText: e.target.value })
-                }
-                placeholder="LUNAS"
-                className={inputClass}
-              />
-            </div>
-            {formatType === "A4_half_page" && (
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  Gaya Stempel
+                  Kata Stempel Saat Lunas
                 </label>
-                <select
-                  value={block.stampStyle || "watermark"}
+                <input
+                  type="text"
+                  value={block.stampText || ""}
                   onChange={(e) =>
-                    updateBlock(block.id, {
-                      stampStyle: e.target.value as "watermark" | "badge",
-                    })
+                    updateBlock(block.id, { stampText: e.target.value })
                   }
+                  placeholder="LUNAS"
                   className={inputClass}
-                >
-                  <option value="watermark">Cap Transparan di Tengah</option>
-                  <option value="badge">Label Garis Sesuai Posisi Blok</option>
-                </select>
+                />
               </div>
-            )}
+              {formatType === "A4_half_page" && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Tampilan Status Lunas
+                  </label>
+                  <select
+                    value={block.stampStyle || "watermark"}
+                    onChange={(e) => {
+                      const stampStyle = e.target.value as
+                        | "watermark"
+                        | "badge"
+                        | "notice";
+                      updateBlock(block.id, {
+                        stampStyle,
+                        paidNotice:
+                          stampStyle === "notice" && !block.paidNotice
+                            ? "Invoice has already been paid, no further actions are needed."
+                            : block.paidNotice,
+                      });
+                    }}
+                    className={inputClass}
+                  >
+                    <option value="watermark">Cap Transparan di Tengah</option>
+                    <option value="badge">Label Garis Sesuai Posisi Blok</option>
+                    <option value="notice">Teks di Bawah Catatan (Center)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            {formatType === "A4_half_page" &&
+              block.stampStyle === "notice" && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Teks Status Lunas (Tampil di Bawah Catatan)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={block.paidNotice ?? ""}
+                    onChange={(e) =>
+                      updateBlock(block.id, { paidNotice: e.target.value })
+                    }
+                    placeholder="Invoice has already been paid, no further actions are needed."
+                    className={inputClass}
+                  />
+                </div>
+              )}
           </div>
         );
 
@@ -1149,48 +1263,81 @@ export function LayoutFormModal({
                 </div>
 
                 {formatType === "A4_half_page" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {ACCENT_PRESETS.map((c) => {
-                      const active =
-                        config.accentColor.toLowerCase() ===
-                        c.value.toLowerCase();
-                      return (
-                        <button
-                          key={c.value}
-                          type="button"
-                          onClick={() =>
-                            setConfig((prev) => ({
-                              ...prev,
-                              accentColor: c.value,
-                            }))
-                          }
-                          className={`h-7 w-7 rounded-full transition-transform ${active
-                              ? "scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900"
-                              : "hover:scale-105"
-                            }`}
-                          style={{ backgroundColor: c.value }}
-                          title={c.name}
-                          aria-label={`Pilih warna ${c.name}`}
-                        />
-                      );
-                    })}
-                    <label
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      title="Pilih warna kustom"
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsThemeOpen((v) => !v)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg py-0.5 text-left"
                     >
-                      <input
-                        type="color"
-                        value={config.accentColor}
-                        onChange={(e) =>
-                          setConfig((prev) => ({
-                            ...prev,
-                            accentColor: e.target.value,
-                          }))
-                        }
-                        className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
-                      />
-                      Lainnya
-                    </label>
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        <ChevronRight
+                          className={`h-3 w-3 transition-transform ${isThemeOpen ? "rotate-90" : ""}`}
+                        />
+                        Tema Warna Nota
+                      </span>
+                      <span className="truncate text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                        {NOTA_COLOR_THEMES.find(
+                          (t) => t.id === config.themeId
+                        )?.name || "Kustom"}
+                      </span>
+                    </button>
+                    {isThemeOpen && (
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {NOTA_COLOR_THEMES.map((theme) => {
+                        const active = config.themeId === theme.id;
+                        return (
+                          <button
+                            key={theme.id}
+                            type="button"
+                            onClick={() => applyColorTheme(theme)}
+                            className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-colors ${active
+                                ? "border-pink-500 bg-pink-50 dark:border-pink-500/50 dark:bg-pink-500/15"
+                                : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-800/70"
+                              }`}
+                          >
+                            <span className="flex shrink-0 gap-0.5">
+                              {[
+                                theme.colors.headerLine,
+                                theme.colors.tableHeader,
+                                theme.colors.metaCard,
+                                theme.colors.footerLine,
+                              ].map((color, i) => (
+                                <span
+                                  key={i}
+                                  className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
+                                  style={{ backgroundColor: color }}
+                                />
+                              ))}
+                              <span
+                                className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
+                                style={{
+                                  backgroundColor: theme.logoGrayscale
+                                    ? "#94a3b8"
+                                    : theme.accentColor,
+                                }}
+                                title={
+                                  theme.logoGrayscale
+                                    ? "Logo hitam putih"
+                                    : "Logo berwarna"
+                                }
+                              />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                                {theme.name}
+                              </span>
+                              <span className="block truncate text-[10px] text-slate-400 dark:text-slate-500">
+                                {theme.description}
+                              </span>
+                            </span>
+                            {active && (
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-pink-600 dark:text-pink-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    )}
                   </div>
                 )}
 

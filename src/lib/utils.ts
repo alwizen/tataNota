@@ -102,7 +102,7 @@ export function formatInvoiceToTxt(
 
   const pushAlignedLines = (
     text: string,
-    align: "left" | "center" | "right" = "left",
+    align: "left" | "center" | "right" | "justify" = "left",
     w = lineWidth
   ) => {
     const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
@@ -202,7 +202,7 @@ export function formatInvoiceToTxt(
       switch (block.type) {
         case "header": {
           const headerAlign = block.align || "center";
-          if (client?.name) {
+          if (block.showName !== false && client?.name) {
             pushAlignedLines(client.name, headerAlign, lineWidth);
           }
           if (block.tagline?.trim()) {

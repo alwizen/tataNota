@@ -4,17 +4,122 @@ import type {
   LayoutFormatType,
   TemplateBlock,
   TemplateBlockType,
+  VisualTemplateColors,
   VisualTemplateConfig,
 } from "@/types";
 
-export const ACCENT_PRESETS = [
-  { name: "Pink", value: "#db2777" },
-  { name: "Pink Lembut", value: "#ec4899" },
-  { name: "Hitam", value: "#0f172a" },
-  { name: "Ungu", value: "#7c3aed" },
-  { name: "Merah", value: "#dc2626" },
-  { name: "Biru", value: "#0284c7" },
-  { name: "Oranye", value: "#d97706" },
+export interface NotaColorTheme {
+  id: string;
+  name: string;
+  description: string;
+  accentColor: string;
+  colors: Required<VisualTemplateColors>;
+  tableStyle: "colored" | "monochrome";
+  metaStyle: "tinted" | "plain";
+  logoGrayscale: boolean;
+}
+
+function buildThemeColors(color: string): Required<VisualTemplateColors> {
+  return {
+    headerLine: color,
+    metaCard: color,
+    tableHeader: color,
+    tableRow: color,
+    footerLine: color,
+  };
+}
+
+export const NOTA_COLOR_THEMES: NotaColorTheme[] = [
+  {
+    id: "mono-full",
+    name: "Hitam Putih Full",
+    description: "Seluruh nota & logo hitam putih",
+    accentColor: "#0f172a",
+    colors: buildThemeColors("#0f172a"),
+    tableStyle: "monochrome",
+    metaStyle: "plain",
+    logoGrayscale: true,
+  },
+  {
+    id: "mono-logo",
+    name: "Hitam Putih + Logo",
+    description: "Teks & tabel hitam putih, logo tetap berwarna",
+    accentColor: "#0f172a",
+    colors: buildThemeColors("#0f172a"),
+    tableStyle: "monochrome",
+    metaStyle: "plain",
+    logoGrayscale: false,
+  },
+  {
+    id: "executive",
+    name: "Eksekutif Gelap",
+    description: "Garis & tabel gelap yang elegan",
+    accentColor: "#0f172a",
+    colors: buildThemeColors("#0f172a"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "blue",
+    name: "Profesional Biru",
+    description: "Biru bersih untuk kesan tepercaya",
+    accentColor: "#0284c7",
+    colors: buildThemeColors("#0284c7"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "emerald",
+    name: "Hijau Segar",
+    description: "Hijau tenang dan rapi",
+    accentColor: "#059669",
+    colors: buildThemeColors("#059669"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "pink",
+    name: "Pink Lembut",
+    description: "Aksen pink ramah dan modern",
+    accentColor: "#db2777",
+    colors: buildThemeColors("#db2777"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "violet",
+    name: "Ungu Elegan",
+    description: "Ungu mewah dan profesional",
+    accentColor: "#7c3aed",
+    colors: buildThemeColors("#7c3aed"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "red",
+    name: "Merah Tegas",
+    description: "Merah berani dan menonjol",
+    accentColor: "#dc2626",
+    colors: buildThemeColors("#dc2626"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
+  {
+    id: "amber",
+    name: "Oranye Hangat",
+    description: "Oranye hangat dan bersemangat",
+    accentColor: "#d97706",
+    colors: buildThemeColors("#d97706"),
+    tableStyle: "colored",
+    metaStyle: "tinted",
+    logoGrayscale: false,
+  },
 ];
 
 export const BLOCK_CATALOG: Record<
@@ -130,6 +235,7 @@ export function createBlock(type: TemplateBlockType): TemplateBlock {
         type,
         visible: true,
         showLogo: true,
+        showName: true,
         showAddress: true,
         showContact: true,
         tagline: "",
@@ -153,6 +259,7 @@ export function createBlock(type: TemplateBlockType): TemplateBlock {
         dateLabel: "Tanggal",
         dueDateLabel: "Jatuh Tempo",
         customerLabel: "Kepada Yth:",
+        metaStyle: "tinted",
       };
     case "items":
       return {
@@ -163,6 +270,7 @@ export function createBlock(type: TemplateBlockType): TemplateBlock {
         colQty: "Qty",
         colPrice: "Harga",
         colTotal: "Total",
+        tableStyle: "colored",
       };
     case "totals":
       return {
@@ -180,6 +288,8 @@ export function createBlock(type: TemplateBlockType): TemplateBlock {
         visible: true,
         stampText: "LUNAS",
         stampStyle: "watermark",
+        paidNotice:
+          "Invoice has already been paid, no further actions are needed.",
       };
     case "notes":
       return {
@@ -233,6 +343,9 @@ export function getPresetConfig(
     return {
       version: 1,
       accentColor: "#0f172a",
+      themeId: "mono-full",
+      colors: buildThemeColors("#0f172a"),
+      logoGrayscale: true,
       fontFamily: "mono",
       fontSize: "sm",
       blocks: [
@@ -295,6 +408,8 @@ export function getPresetConfig(
           visible: true,
           stampText: "*** LUNAS ***",
           stampStyle: "badge",
+          paidNotice:
+            "Invoice has already been paid, no further actions are needed.",
         },
         {
           id: "notes-1",
@@ -318,6 +433,9 @@ export function getPresetConfig(
     return {
       version: 1,
       accentColor: "#ec4899",
+      themeId: "pink",
+      colors: buildThemeColors("#ec4899"),
+      logoGrayscale: false,
       fontFamily: "serif",
       fontSize: "md",
       blocks: [
@@ -376,6 +494,8 @@ export function getPresetConfig(
           visible: true,
           stampText: "LUNAS",
           stampStyle: "watermark",
+          paidNotice:
+            "Invoice has already been paid, no further actions are needed.",
         },
         {
           id: "signature-1",
@@ -400,6 +520,9 @@ export function getPresetConfig(
   return {
     version: 1,
     accentColor: "#0f172a",
+    themeId: "executive",
+    colors: buildThemeColors("#0f172a"),
+    logoGrayscale: false,
     fontFamily: "sans",
     fontSize: "md",
     blocks: [
@@ -452,6 +575,8 @@ export function getPresetConfig(
         visible: true,
         stampText: "LUNAS",
         stampStyle: "watermark",
+        paidNotice:
+          "Invoice has already been paid, no further actions are needed.",
       },
       {
         id: "notes-1",
@@ -489,6 +614,35 @@ function sanitizeColor(color?: string): string {
   return "#db2777";
 }
 
+function hexToRgba(color: string, alpha: number): string {
+  let hex = color.replace("#", "");
+  if (hex.length === 3) {
+    hex = hex
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  if (hex.length === 8) hex = hex.slice(0, 6);
+  if (hex.length !== 6) return `rgba(219, 39, 119, ${alpha})`;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function resolveColors(config: VisualTemplateConfig) {
+  const accent = sanitizeColor(config.accentColor);
+  const pick = (color?: string) =>
+    color && /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : accent;
+  return {
+    headerLine: pick(config.colors?.headerLine),
+    metaCard: pick(config.colors?.metaCard),
+    tableHeader: pick(config.colors?.tableHeader),
+    tableRow: pick(config.colors?.tableRow),
+    footerLine: pick(config.colors?.footerLine),
+  };
+}
+
 export function compileVisualTemplate(
   config: VisualTemplateConfig,
   type: LayoutFormatType
@@ -497,6 +651,10 @@ export function compileVisualTemplate(
   const isThermal80 = type === "thermal_80mm";
   const thermalWidth = isThermal80 ? "80mm" : "58mm";
   const accent = sanitizeColor(config.accentColor);
+  const colors = resolveColors(config);
+  const isMonoTheme =
+    config.themeId === "mono-full" || config.themeId === "mono-logo";
+  const stampColor = isMonoTheme ? "#0f172a" : "#10b981";
 
   const fontStack =
     config.fontFamily === "serif"
@@ -527,11 +685,25 @@ export function compileVisualTemplate(
 
   // Separate watermark stamp so it overlays cleanly centered over the items table
   const watermarkBlock = visibleBlocks.find(
-    (b) => b.type === "paid_stamp" && !isThermal && b.stampStyle !== "badge"
+    (b) =>
+      b.type === "paid_stamp" &&
+      !isThermal &&
+      b.stampStyle !== "badge" &&
+      b.stampStyle !== "notice"
   );
   const watermarkHtml = watermarkBlock
     ? `{{#if isPaid}}<div class="vb-stamp-watermark">${escapeHtml(
       watermarkBlock.stampText || "LUNAS"
+    )}</div>{{/if}}`
+    : "";
+  // Paid notice renders below the notes block (A4 only)
+  const noticeBlock = visibleBlocks.find(
+    (b) => b.type === "paid_stamp" && !isThermal && b.stampStyle === "notice"
+  );
+  const noticeHtml = noticeBlock
+    ? `{{#if isPaid}}<div class="vb-paid-notice">${formatUserText(
+      noticeBlock.paidNotice ||
+      "Invoice has already been paid, no further actions are needed."
     )}</div>{{/if}}`
     : "";
   const hasVisibleItemsBlock = visibleBlocks.some((b) => b.type === "items");
@@ -542,19 +714,29 @@ export function compileVisualTemplate(
         ? "vb-center"
         : block.align === "right"
           ? "vb-right"
-          : "vb-left";
+          : block.align === "justify"
+            ? "vb-justify"
+            : "vb-left";
 
     switch (block.type) {
       case "header": {
-        const isCenter = isThermal || block.align === "center";
+        const headerAlign = isThermal ? "center" : block.align;
+        const headerClass =
+          headerAlign === "center"
+            ? "vb-header-center"
+            : headerAlign === "right"
+              ? "vb-header-right"
+              : headerAlign === "justify"
+                ? "vb-header-justify"
+                : "vb-header-row";
         return `
-<div class="vb-header ${isCenter ? "vb-header-center" : "vb-header-row"}">
+<div class="vb-header ${headerClass}">
   ${block.showLogo !== false
             ? `{{#if logo}}<img src="{{logo}}" class="vb-logo" alt="Logo" />{{/if}}`
             : ""
           }
   <div class="vb-company">
-    <h1>{{clientName}}</h1>
+    ${block.showName !== false ? `<h1>{{clientName}}</h1>` : ""}
     ${block.tagline ? `<p class="vb-tagline">${formatUserText(block.tagline)}</p>` : ""}
     ${block.showAddress !== false ? `{{#if clientAddress}}<p class="vb-muted">{{clientAddress}}</p>{{/if}}` : ""}
     ${block.showContact !== false
@@ -589,7 +771,7 @@ ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
 </div>`;
         }
         return `
-<div class="vb-meta">
+<div class="vb-meta ${block.metaStyle === "plain" ? "vb-meta-plain" : "vb-meta-tinted"}">
   <div class="vb-meta-bill">
     <div class="vb-meta-kicker">${custLabel}</div>
     {{#if customerName}}<div class="vb-meta-customer">{{customerName}}</div>{{/if}}
@@ -628,7 +810,7 @@ ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
         }
         return `
 <div class="vb-items-wrap">
-  <table class="vb-items-table">
+  <table class="vb-items-table ${block.tableStyle === "monochrome" ? "vb-items-mono" : ""}">
     <thead>
       <tr>
         <th class="col-no text-center">No</th>
@@ -691,7 +873,10 @@ ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
       }
 
       case "paid_stamp": {
-        if (watermarkBlock && block.id === watermarkBlock.id) {
+        if (
+          (watermarkBlock && block.id === watermarkBlock.id) ||
+          (noticeBlock && block.id === noticeBlock.id)
+        ) {
           return "";
         }
         const stampText = escapeHtml(block.stampText || "LUNAS");
@@ -776,12 +961,28 @@ ${!isThermal ? `<div class="vb-accent-bar"></div>` : ""}`;
     }
   };
 
-  const blocksHtml = visibleBlocks.map(renderBlock).join("\n");
+  let noticePlaced = false;
+  const blocksHtml = visibleBlocks
+    .map((block) => {
+      const html = renderBlock(block);
+      if (block.type === "notes" && noticeHtml) {
+        noticePlaced = true;
+        return `${html}\n${noticeHtml}`;
+      }
+      if (block.type === "footer" && noticeHtml && !noticePlaced) {
+        noticePlaced = true;
+        return `${noticeHtml}\n${html}`;
+      }
+      return html;
+    })
+    .join("\n");
+  const finalBlocksHtml =
+    noticeHtml && !noticePlaced ? `${blocksHtml}\n${noticeHtml}` : blocksHtml;
 
   const templateHtml = `<div class="vb-root ${isThermal ? "vb-thermal" : "vb-a4"
     }">
   ${!hasVisibleItemsBlock ? watermarkHtml : ""}
-  ${blocksHtml}
+  ${finalBlocksHtml}
 </div>`;
 
   const templateCss = `
@@ -821,7 +1022,7 @@ ${isThermal
 .vb-accent-bar {
   height: 2px;
   width: 100%;
-  background: linear-gradient(90deg, ${accent} 0%, #db2777 65%, #ec4899 100%);
+  background: linear-gradient(90deg, ${colors.headerLine} 0%, ${hexToRgba(colors.headerLine, 0.7)} 65%, ${hexToRgba(colors.headerLine, 0.5)} 100%);
   border-radius: 2px;
   margin-bottom: 32px;
 }
@@ -832,6 +1033,7 @@ ${isThermal
 .vb-left { text-align: left; }
 .vb-center { text-align: center; }
 .vb-right { text-align: right; }
+.vb-justify { text-align: justify; }
 .text-right, .right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .text-center { text-align: center; }
 .vb-muted {
@@ -853,11 +1055,24 @@ ${isThermal
   text-align: center;
   gap: 5px;
 }
+.vb-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  text-align: right;
+}
+.vb-header-justify {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: justify;
+}
 .vb-logo {
   max-width: ${isThermal ? (isThermal80 ? "48mm" : "34mm") : "68px"};
   max-height: ${isThermal ? (isThermal80 ? "22mm" : "18mm") : "52px"};
   object-fit: contain;
-  ${isThermal ? "filter: grayscale(100%);" : ""}
+  filter: ${isThermal || config.logoGrayscale ? "grayscale(100%)" : "none"};
 }
 .vb-company h1 {
   margin: 0;
@@ -929,10 +1144,14 @@ ${isThermal
   align-items: flex-start;
   gap: 16px;
   margin-bottom: 14px;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: ${hexToRgba(colors.metaCard, 0.08)};
+  border: 1px solid ${hexToRgba(colors.metaCard, 0.22)};
   border-radius: 6px;
   padding: 10px 14px;
+}
+.vb-meta-plain {
+  background-color: transparent;
+  border-color: #e2e8f0;
 }
 .vb-meta-bill {
   flex: 1;
@@ -993,7 +1212,7 @@ ${isThermal
   border: 1px solid #e2e8f0;
 }
 .vb-items-table th {
-  background-color: ${accent};
+  background-color: ${colors.tableHeader};
   color: #ffffff;
   font-weight: 700;
   padding: 7px 9px;
@@ -1011,7 +1230,26 @@ ${isThermal
   vertical-align: top;
 }
 .vb-items-table tbody tr:nth-child(even) {
-  background-color: #f8fafc;
+  background-color: ${hexToRgba(colors.tableRow, 0.1)};
+}
+.vb-items-table.vb-items-mono {
+  border-color: #000000;
+}
+.vb-items-mono th {
+  background-color: #ffffff;
+  color: #000000;
+  border-bottom: 2px solid #000000;
+}
+.vb-items-mono td {
+  border-bottom: 1px solid #000000;
+  color: #000000;
+}
+.vb-items-mono tbody tr:nth-child(even) {
+  background-color: transparent;
+}
+.vb-items-mono .col-no,
+.vb-items-mono .col-total {
+  color: #000000;
 }
 .vb-items-thermal {
   width: 100%;
@@ -1068,8 +1306,8 @@ ${isThermal
   font-size: 46px;
   font-weight: 900;
   letter-spacing: 0.14em;
-  color: rgba(16, 185, 129, 0.18);
-  border: 3.5px solid rgba(16, 185, 129, 0.24);
+  color: ${hexToRgba(stampColor, 0.18)};
+  border: 3.5px solid ${hexToRgba(stampColor, 0.24)};
   padding: 3px 18px;
   border-radius: 10px;
   pointer-events: none;
@@ -1085,6 +1323,13 @@ ${isThermal
   border-top: ${isThermal ? "1.5px dashed #000" : `1.5px solid ${accent}`};
   border-bottom: ${isThermal ? "1.5px dashed #000" : `1.5px solid ${accent}`};
   color: ${isThermal ? "#000000" : accent};
+}
+.vb-paid-notice {
+  text-align: center;
+  margin: 12px 0 6px 0;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: ${isMonoTheme ? "#0f172a" : accent};
 }
 .vb-notes {
   margin: 8px 0;
@@ -1167,7 +1412,7 @@ ${isThermal
 .vb-footer-bar {
   height: 2px;
   width: 100%;
-  background: linear-gradient(90deg, #0f172a 0%, #db2777 65%, #ec4899 100%);
+  background: linear-gradient(90deg, ${colors.footerLine} 0%, ${hexToRgba(colors.footerLine, 0.7)} 65%, ${hexToRgba(colors.footerLine, 0.5)} 100%);
   border-radius: 2px;
   margin-bottom: 9px;
 }
