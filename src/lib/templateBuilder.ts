@@ -1326,7 +1326,8 @@ ${isThermal
 }
 .vb-paid-notice {
   text-align: center;
-  margin: 12px 0 6px 0;
+  margin-top: auto;
+  padding-top: 18px;
   font-size: 0.95em;
   font-weight: 600;
   color: ${isMonoTheme ? "#0f172a" : accent};
